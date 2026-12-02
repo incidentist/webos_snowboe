@@ -1,6 +1,6 @@
 {
 	"id": "io.github.incidentist.onsno",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"vendor": "incidentist",
 	"type": "web",
 	"main": "index.html",

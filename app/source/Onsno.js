@@ -154,10 +154,11 @@ enyo.kind({
 			var self = this;
 			Sonos.getTransportState(g.coordinator.host, function(err, state) {
 				if (err) { return; }
-				Sonos.getTrack(g.coordinator.host, function(err, track) {
+				Sonos.getNowPlaying(g.coordinator.host, function(err, track) {
 					if (err) { return; }
 					var label = self.stateLabel(state);
 					var what = track.title ? track.title + (track.artist ? " – " + track.artist : "") : "";
+					if (track.isRadio && track.station && track.title != track.station) { what = track.station + ": " + what; }
 					self.roomInfo[g.id] = label + (what ? " · " + what : "");
 					var row = self.$["roomInfo" + i];
 					if (row) { row.setContent(self.roomInfo[g.id]); }
@@ -198,9 +199,9 @@ enyo.kind({
 			self.playState = state;
 			self.$.playPause.setCaption(state == "PLAYING" || state == "TRANSITIONING" ? "Pause" : "Play");
 		});
-		Sonos.getTrack(host, function(err, track) {
+		Sonos.getNowPlaying(host, function(err, track) {
 			if (err || id != self.selectedId) { return; }
-			self.showTrack(track, host);
+			self.showTrack(track);
 		});
 		if (new Date().getTime() < this.volumeHoldUntil) { return; }
 		var volumeGetter = g.members.length > 1 ? Sonos.getGroupVolume : Sonos.getVolume;
@@ -220,32 +221,22 @@ enyo.kind({
 			});
 		}
 	},
-	showTrack: function(track, host) {
-		var key = track.uri + "|" + track.title;
+	showTrack: function(track) {
+		var key = [track.uri, track.title, track.artist, track.album, track.art].join("|");
 		if (key != this.lastTrackKey) {
 			this.lastTrackKey = key;
-			var title = track.title, artist = track.artist, album = track.album, self = this;
-			if (track.stream) {
-				// Radio: "Artist - Title" in streamContent; station name comes from the media info.
-				var parts = track.stream.split(" - ");
-				title = parts.length > 1 ? parts.slice(1).join(" - ") : track.stream;
-				artist = parts.length > 1 ? parts[0] : "";
-				Sonos.getMediaTitle(host, function(err, station) { if (!err && station) { self.$.album.setContent(station); } });
-			}
-			this.$.title.setContent(title || (track.uri ? "Unknown track" : "Nothing playing"));
-			this.$.artist.setContent(artist);
-			this.$.album.setContent(album);
+			this.$.title.setContent(track.title || (track.uri ? "Unknown track" : "Nothing playing"));
+			this.$.artist.setContent(track.artist);
+			this.$.album.setContent(track.album);
 			this.$.art.setSrc(track.art || "images/blank.png");
 		}
 		var pos = this.seconds(track.position), dur = this.seconds(track.duration);
 		this.$.progress.setShowing(dur > 0);
 		this.$.progress.setPosition(dur > 0 ? Math.min(100, 100 * pos / dur) : 0);
-		this.$.time.setContent(dur > 0 ? this.clock(pos) + " / " + this.clock(dur) : "");
+		// Radio has no duration; show how long the stream has been playing instead.
+		this.$.time.setContent(dur > 0 ? this.clock(pos) + " / " + this.clock(dur) : (track.isRadio ? "Live" + (pos ? " · " + this.clock(pos) : "") : ""));
 	},
-	seconds: function(hms) {
-		var p = (hms || "").split(":");
-		return p.length == 3 ? (parseInt(p[0], 10) * 3600 + parseInt(p[1], 10) * 60 + parseInt(p[2], 10)) || 0 : 0;
-	},
+	seconds: function(hms) { return Sonos.seconds(hms); },
 	clock: function(s) {
 		var m = Math.floor(s / 60), r = s % 60;
 		return m + ":" + (r < 10 ? "0" : "") + r;

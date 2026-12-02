@@ -121,34 +121,99 @@ var Sonos = {
 		});
 	},
 
-	// inCallback(err, {title, artist, album, art, position, duration, stream})
+	// Raw track info. inCallback(err, {title, artist, album, art, position, duration, uri, stream})
 	getTrack: function(host, inCallback) {
 		Sonos.call(host, "AVTransport", "GetPositionInfo", {InstanceID: 0}, function(err, res) {
 			if (err) { return inCallback(err); }
 			var track = {position: Sonos.text(res, "RelTime"), duration: Sonos.text(res, "TrackDuration"),
-				uri: Sonos.text(res, "TrackURI"), title: "", artist: "", album: "", art: ""};
+				uri: Sonos.text(res, "TrackURI"), title: "", artist: "", album: "", art: "", stream: ""};
 			var meta = Sonos.text(res, "TrackMetaData");
 			if (meta && meta != "NOT_IMPLEMENTED") {
 				var didl = Sonos.parseXml(meta);
 				track.title = Sonos.text(didl, "title");
 				track.artist = Sonos.text(didl, "creator");
 				track.album = Sonos.text(didl, "album");
-				// Radio streams put "Artist - Title" here instead of in title/creator.
+				// Radio streams put the current song (ICY StreamTitle) here; title is just the URL's file name.
 				track.stream = Sonos.text(didl, "streamContent");
-				var art = Sonos.text(didl, "albumArtURI");
-				if (art) { track.art = art.charAt(0) == "/" ? "http://" + host + ":1400" + art : art; }
+				track.art = Sonos.absoluteUrl(host, Sonos.text(didl, "albumArtURI"));
 			}
 			inCallback(null, track);
 		});
 	},
 
-	// Media info for the current source (station name for radio).
-	getMediaTitle: function(host, inCallback) {
+	// The current source, e.g. a radio station. inCallback(err, {title, art, isBroadcast, uri})
+	getMedia: function(host, inCallback) {
 		Sonos.call(host, "AVTransport", "GetMediaInfo", {InstanceID: 0}, function(err, res) {
 			if (err) { return inCallback(err); }
+			var media = {uri: Sonos.text(res, "CurrentURI"), title: "", art: "", isBroadcast: false};
 			var meta = Sonos.text(res, "CurrentURIMetaData");
-			inCallback(null, meta && meta != "NOT_IMPLEMENTED" ? Sonos.text(Sonos.parseXml(meta), "title") : "");
+			if (meta && meta != "NOT_IMPLEMENTED") {
+				var didl = Sonos.parseXml(meta);
+				media.title = Sonos.text(didl, "title");
+				media.art = Sonos.absoluteUrl(host, Sonos.text(didl, "albumArtURI"));
+				media.isBroadcast = Sonos.text(didl, "class").indexOf("audioBroadcast") >= 0;
+			}
+			inCallback(null, media);
 		});
+	},
+
+	absoluteUrl: function(host, url) {
+		return url && url.charAt(0) == "/" ? "http://" + host + ":1400" + url : (url || "");
+	},
+
+	// What a person would call "now playing": track info merged with the station for radio.
+	// inCallback(err, {title, artist, album, art, position, duration, uri, isRadio, station})
+	getNowPlaying: function(host, inCallback) {
+		Sonos.getTrack(host, function(err, track) {
+			if (err) { return inCallback(err); }
+			var isStream = track.stream !== "" || /^(x-rincon-mp3radio|aac|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls:|hls-radio|x-rincon-stream):/.test(track.uri) ||
+				(Sonos.seconds(track.duration) == 0 && /^(http|https|x-rincon-mp3radio|aac):/.test(track.uri));
+			if (!isStream) { return inCallback(null, track); }
+			Sonos.getMedia(host, function(err, media) {
+				if (err || !media.isBroadcast && !track.stream) { return inCallback(null, track); }
+				var np = Sonos.parseStreamContent(track.stream);
+				np.position = track.position;
+				np.duration = track.duration;
+				np.uri = track.uri;
+				np.isRadio = true;
+				np.station = media.title || track.title;
+				np.art = track.art || media.art;
+				// Between songs (or when stopped) there's no song info, so the station becomes the title.
+				if (!np.title) { np.title = np.station; } else { np.album = np.album || np.station; }
+				inCallback(null, np);
+			});
+		});
+	},
+
+	// streamContent is usually "Artist - Title", sometimes "TYPE=SNG|TITLE t|ARTIST a|ALBUM b",
+	// or a status like ZPSTR_CONNECTING while the stream starts.
+	parseStreamContent: function(s) {
+		var out = {title: "", artist: "", album: ""};
+		if (!s) { return out; }
+		if (/^ZPSTR_/.test(s)) {
+			out.artist = {ZPSTR_CONNECTING: "Connecting…", ZPSTR_BUFFERING: "Buffering…"}[s] || "";
+			return out;
+		}
+		if (s.indexOf("TYPE=") == 0 || s.indexOf("|TITLE ") >= 0) {
+			s.split("|").forEach(function(part) {
+				var m = /^(TITLE|ARTIST|ALBUM) (.*)$/.exec(part);
+				if (m) { out[m[1].toLowerCase()] = m[2]; }
+			});
+			return out;
+		}
+		var i = s.indexOf(" - ");
+		if (i > 0) {
+			out.artist = s.slice(0, i);
+			out.title = s.slice(i + 3);
+		} else {
+			out.title = s;
+		}
+		return out;
+	},
+
+	seconds: function(hms) {
+		var p = (hms || "").split(":");
+		return p.length == 3 ? (parseInt(p[0], 10) * 3600 + parseInt(p[1], 10) * 60 + parseInt(p[2], 10)) || 0 : 0;
 	},
 
 	play: function(host, cb) { Sonos.call(host, "AVTransport", "Play", {InstanceID: 0, Speed: 1}, cb || function() {}); },
