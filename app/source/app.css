@@ -1,8 +1,27 @@
-.onsno-status {
-	color: #ddd;
-	text-align: center;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	padding: 0 12px;
-}
+.onsno { background: #1b1b1d; color: #eee; }
+.onsno-rooms { width: 300px; background: #111113; border-right: 1px solid #333; }
+.onsno-heading { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; padding: 16px 16px 8px; }
+.onsno-room { padding: 12px 16px; border-bottom: 1px solid #222; }
+.onsno-room-selected { background: #2b2b30; border-left: 4px solid #f5f5f5; padding-left: 12px; }
+.onsno-room-name { font-size: 20px; }
+.onsno-room-info { font-size: 14px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.onsno-player { padding: 24px 32px; }
+.onsno-empty { color: #888; font-size: 20px; padding-top: 200px; text-align: center; }
+.onsno-group { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 16px; }
+.onsno-art { width: 260px; height: 260px; background: #2b2b30; }
+.onsno-meta { padding-left: 28px; }
+.onsno-title { font-size: 30px; font-weight: bold; line-height: 36px; max-height: 108px; overflow: hidden; }
+.onsno-artist { font-size: 22px; color: #ccc; margin-top: 8px; }
+.onsno-album { font-size: 18px; color: #999; margin-top: 4px; }
+.onsno-progress { margin-top: 24px; }
+.onsno-time { font-size: 14px; color: #999; }
+.onsno-transport { margin-top: 16px; }
+.onsno-btn { width: 70px; margin: 0 4px; }
+.onsno-play { width: 100px; }
+.onsno-volume-row { margin-top: 18px; }
+.onsno-member { margin-top: 4px; }
+.onsno-volume-label { width: 120px; font-size: 16px; color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.onsno-volume-value { width: 40px; text-align: right; font-size: 16px; color: #ccc; }
+.onsno-seed-label { color: #ccc; padding: 0 8px; }
+.onsno-seed { width: 180px; }
+.onsno-status { color: #aaa; padding: 0 12px; white-space: nowrap; }

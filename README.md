@@ -1,22 +1,32 @@
 # onsno
 
-Enyo 1 web app for the HP TouchPad (webOS CE 3.2.0), id `io.github.incidentist.onsno`.
-v0.1.0 is a full-screen `WebView` pointed at https://play.sonos.com/ with Back / Home / Reload.
+Sonos controller for the HP TouchPad (webOS CE 3.2.0), Enyo 1 web app `io.github.incidentist.onsno`.
+It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webOS apps have no CORS).
+
+![onsno on the TouchPad](screenshot.png)
 
 - `./package.sh` builds `package/*.ipk` (Redux 0.5 SDK jar), `./install.sh` installs and launches it.
+- Launch on a given room: `palm-launch --params '{"room":"Kitchen"}' io.github.incidentist.onsno`.
 - `tools/screenshot.sh out.png` grabs the device screen; `tools/make-icon.py` draws the icon.
 
-## Status (2026-12-02): play.sonos.com does not render
+## How it works
 
-The page loads over HTTPS and redirects to `/en-us/login`, but stays blank. The TouchPad's
-engine is AppleWebKit/534.6 (2010). `Onsno.probeEngine()` logs on launch that it cannot parse
-arrow functions, `let`, `class`, template literals, spread, `?.` or `??`, and has no `Promise`
-or `fetch`. The Sonos web app is a Next.js bundle (~2.5 MB of JS) that uses all of these
-(thousands of `=>`, ~1400 `?.`), so it dies with a SyntaxError before drawing anything.
+- `app/source/Sonos.js`: ES5 client (XMLHttpRequest + DOMParser). Protocol details follow
+  [node-sonos](https://github.com/bencevans/node-sonos) (MIT). ZoneGroupTopology for rooms/groups,
+  AVTransport for state/track/transport, RenderingControl / GroupRenderingControl for volume.
+- `app/source/Onsno.js`: UI. Polls topology every 15 s, room summaries every 10 s, the selected room every 2 s.
+- A web app can't do SSDP discovery, so it starts from a "seed" speaker IP (toolbar, saved in localStorage)
+  and remembers every speaker it has seen as fallbacks.
 
-## Options
+## Why not wrap play.sonos.com (v0.1)
 
-1. Native controller over local UPnP: the five Sonos players answer on `http://<ip>:1400`
-   from the TouchPad (verified with curl on the device), and webOS apps have no CORS.
-2. Small helper server on a home server (e.g. node-sonos-http-api) with a simple TouchPad UI.
-3. Proxy play.sonos.com through a transpiler to ES5 + polyfills (big, slow, fragile).
+The TouchPad's WebKit 534.6 can't parse ES2015+ (arrow functions, `let`, classes, `?.`, `??`; no Promise or fetch),
+and the Sonos web app is a Next.js bundle that uses all of it, so it stays blank.
+
+## Ideas
+
+- Queue view and favorites/playlists (ContentDirectory Browse of `FV:2`, `Q:0`).
+- Group/ungroup rooms (AVTransport SetAVTransportURI `x-rincon:<uuid>`, BecomeCoordinatorOfStandaloneGroup).
+- Discovery via a webOS node service (SSDP over UDP) instead of a seed IP.
+- Exhibition (dock mode) now-playing view, like nowplaying.
+- UI reference for a fuller tablet controller: [noson-app](https://github.com/janbar/noson-app) (GPL-3, Qt/QML).
