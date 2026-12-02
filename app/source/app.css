@@ -25,3 +25,45 @@
 .onsno-seed-label { color: #ccc; padding: 0 8px; }
 .onsno-seed { width: 180px; }
 .onsno-status { color: #aaa; padding: 0 12px; white-space: nowrap; }
+
+/* ---- Home tab ---- */
+.home { padding: 0 24px; }
+.home-target-row { padding: 12px 0 4px; }
+.home-label { color: #888; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-right: 12px; }
+.home-target { margin: 0 4px; min-width: 0; padding: 0 14px; }
+.home .onsno-heading { padding-left: 4px; }
+.home-tiles { padding-bottom: 8px; }
+.home-tile { display: inline-block; vertical-align: top; width: 150px; margin: 6px 10px 10px 4px; }
+.home-tile-art { width: 150px; height: 150px; background: #2b2b30; border-radius: 6px; }
+.home-tile-title { font-size: 15px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-tile-sub { font-size: 12px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-tile-new .home-tile-plus { width: 148px; height: 148px; border: 1px dashed #555; border-radius: 6px; color: #777;
+	font-size: 80px; line-height: 140px; text-align: center; }
+.home-empty { color: #888; padding: 12px 4px; }
+.home-room-name { margin-left: 12px; }
+.home-editor { width: 520px; }
+
+/* ---- Exhibition ---- */
+.ex-view { background: #000; color: #fff; }
+.ex-screen { overflow: hidden; }
+.ex-layout { display: -webkit-box; -webkit-box-orient: horizontal; -webkit-box-align: center; height: 100%; padding: 0 48px; }
+.ex-art { width: 380px; height: 380px; background: #1b1b1d; border-radius: 6px; }
+.ex-text { -webkit-box-flex: 1; padding-left: 44px; }
+.ex-room { font-size: 18px; color: #888; text-transform: uppercase; letter-spacing: 2px; }
+.ex-title { font-size: 64px; line-height: 1.15; font-weight: bold; margin-top: 12px; word-wrap: break-word; }
+.ex-artist { font-size: 32px; color: #ddd; margin-top: 12px; }
+.ex-album { font-size: 22px; color: #999; margin-top: 6px; }
+.ex-play { width: 160px; margin-top: 28px; }
+.ex-paused .ex-art { opacity: 0.6; }
+.ex-paused .ex-title, .ex-paused .ex-artist { color: #aaa; }
+.ex-empty { color: #888; font-size: 28px; text-align: center; padding-top: 300px; }
+.ex-footer { padding: 0 28px 14px; color: #666; }
+.ex-dots { text-align: center; padding-left: 120px; padding-top: 8px; }
+.ex-dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #444; margin: 0 6px; }
+.ex-dot-on { background: #ddd; }
+.ex-clock { width: 120px; text-align: right; font-size: 22px; color: #888; }
+@media (orientation: portrait) {
+	.ex-layout { -webkit-box-orient: vertical; -webkit-box-pack: center; padding: 0 56px; }
+	.ex-art { width: 440px; height: 440px; }
+	.ex-text { padding-left: 0; padding-top: 28px; text-align: center; -webkit-box-flex: 0; }
+}

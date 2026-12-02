@@ -8,7 +8,8 @@ var Sonos = {
 		AVTransport: "/MediaRenderer/AVTransport/Control",
 		RenderingControl: "/MediaRenderer/RenderingControl/Control",
 		GroupRenderingControl: "/MediaRenderer/GroupRenderingControl/Control",
-		ZoneGroupTopology: "/ZoneGroupTopology/Control"
+		ZoneGroupTopology: "/ZoneGroupTopology/Control",
+		ContentDirectory: "/MediaServer/ContentDirectory/Control"
 	},
 
 	escapeXml: function(s) {
@@ -240,5 +241,109 @@ var Sonos = {
 		Sonos.call(coordinatorHost, "GroupRenderingControl", "SnapshotGroupVolume", {InstanceID: 0}, function() {
 			Sonos.call(coordinatorHost, "GroupRenderingControl", "SetGroupVolume", {InstanceID: 0, DesiredVolume: Math.round(volume)}, cb || function() {});
 		});
+	},
+
+	// ---- Favorites ("My Sonos") ----
+
+	// inCallback(err, [{title, uri, meta, art, upnpClass, isContainer, isRadio}])
+	getFavorites: function(host, inCallback) {
+		Sonos.call(host, "ContentDirectory", "Browse", {ObjectID: "FV:2", BrowseFlag: "BrowseDirectChildren",
+			Filter: "*", StartingIndex: 0, RequestedCount: 200, SortCriteria: ""}, function(err, res) {
+			if (err) { return inCallback(err); }
+			var didl = Sonos.parseXml(Sonos.text(res, "Result"));
+			var out = [];
+			Sonos.findAll(didl, "item").forEach(function(item) {
+				// resMD is the DIDL to hand back to the speaker when playing; its class says what it is.
+				var meta = Sonos.text(item, "resMD");
+				var cls = meta ? Sonos.text(Sonos.parseXml(meta), "class") : "";
+				var fav = {title: Sonos.text(item, "title"), uri: Sonos.text(item, "res"), meta: meta, upnpClass: cls,
+					art: Sonos.absoluteUrl(host, Sonos.text(item, "albumArtURI"))};
+				fav.isContainer = cls.indexOf("object.container") == 0 || /^x-rincon-(cpcontainer|playlist):/.test(fav.uri);
+				fav.isRadio = cls.indexOf("audioBroadcast") >= 0;
+				out.push(fav);
+			});
+			inCallback(null, out);
+		});
+	},
+
+	// Start a favorite on a group coordinator. Albums and playlists replace the queue (like the Sonos
+	// app's "Play Now"); stations, single tracks and line-in are set as the transport URI directly.
+	playFavorite: function(coordinator, fav, inCallback) {
+		var host = coordinator.host, cb = inCallback || function() {};
+		var play = function(err) {
+			if (err) { return cb(err); }
+			Sonos.play(host, cb);
+		};
+		if (!fav.isContainer) {
+			Sonos.call(host, "AVTransport", "SetAVTransportURI", {InstanceID: 0, CurrentURI: fav.uri, CurrentURIMetaData: fav.meta}, play);
+			return;
+		}
+		Sonos.call(host, "AVTransport", "RemoveAllTracksFromQueue", {InstanceID: 0}, function(err) {
+			if (err) { return cb(err); }
+			Sonos.call(host, "AVTransport", "AddURIToQueue", {InstanceID: 0, EnqueuedURI: fav.uri, EnqueuedURIMetaData: fav.meta,
+				DesiredFirstTrackNumberEnqueued: 0, EnqueueAsNext: 0}, function(err) {
+				if (err) { return cb(err); }
+				Sonos.call(host, "AVTransport", "SetAVTransportURI", {InstanceID: 0,
+					CurrentURI: "x-rincon-queue:" + coordinator.uuid + "#0", CurrentURIMetaData: ""}, play);
+			});
+		});
+	},
+
+	// ---- Grouping ----
+
+	// Make player follow the coordinator (join its group).
+	joinGroup: function(player, coordinator, cb) {
+		Sonos.call(player.host, "AVTransport", "SetAVTransportURI", {InstanceID: 0,
+			CurrentURI: "x-rincon:" + coordinator.uuid, CurrentURIMetaData: ""}, cb || function() {});
+	},
+	// Take player out of whatever group it is in.
+	leaveGroup: function(player, cb) {
+		Sonos.call(player.host, "AVTransport", "BecomeCoordinatorOfStandaloneGroup", {InstanceID: 0}, cb || function() {});
+	},
+
+	// Run async steps one after another: steps are function(next), next(err) moves on (errors are collected).
+	series: function(steps, inCallback) {
+		var errors = [];
+		var run = function(i) {
+			if (i >= steps.length) { return inCallback(errors.length ? new Error(errors.join("; ")) : null); }
+			steps[i](function(err) {
+				if (err) { errors.push(err.message || String(err)); }
+				run(i + 1);
+			});
+		};
+		run(0);
+	},
+
+	// Group exactly these players (first one leads), start the favorite, and set each volume.
+	// players: [{uuid, host, name}], groups: current getGroups() result, volume: number or null.
+	playPreset: function(players, groups, fav, volume, inCallback) {
+		var lead = players[0], steps = [], inPreset = {};
+		players.forEach(function(p) { inPreset[p.uuid] = true; });
+		groups.forEach(function(g) {
+			var leadHere = false;
+			g.members.forEach(function(m) { if (m.uuid == lead.uuid) { leadHere = true; } });
+			g.members.forEach(function(m) {
+				// Drop rooms that are grouped with the lead but aren't part of the preset.
+				if (leadHere && !inPreset[m.uuid] && g.members.length > 1) {
+					steps.push(function(next) { Sonos.leaveGroup(m, next); });
+				}
+			});
+			// The lead must not be following some other coordinator.
+			if (leadHere && g.coordinator.uuid != lead.uuid) {
+				steps.push(function(next) { Sonos.leaveGroup(lead, next); });
+			}
+		});
+		players.slice(1).forEach(function(p) {
+			steps.push(function(next) { Sonos.joinGroup(p, lead, next); });
+		});
+		if (fav) {
+			steps.push(function(next) { Sonos.playFavorite(lead, fav, next); });
+		}
+		if (volume !== null && volume !== undefined) {
+			players.forEach(function(p) {
+				steps.push(function(next) { Sonos.setVolume(p.host, volume, next); });
+			});
+		}
+		Sonos.series(steps, inCallback || function() {});
 	}
 };

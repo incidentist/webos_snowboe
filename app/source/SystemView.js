@@ -1,9 +1,8 @@
-// onsno: a Sonos controller for the HP TouchPad. Talks to the speakers directly over the LAN (see Sonos.js).
+// The "System" tab: every room, what it's playing, transport and volume.
 enyo.kind({
-	name: "Onsno",
+	name: "SystemView",
 	kind: enyo.VFlexBox,
 	className: "onsno",
-	defaultSeed: "192.168.1.20",
 	components: [
 		{kind: enyo.HFlexBox, flex: 1, components: [
 			{kind: enyo.VFlexBox, className: "onsno-rooms", components: [
@@ -39,13 +38,6 @@ enyo.kind({
 					{name: "members"}
 				]}
 			]}
-		]},
-		{kind: "Toolbar", className: "onsno-toolbar", components: [
-			{kind: "Control", className: "onsno-seed-label", content: "Speaker IP"},
-			{name: "seed", kind: "ToolInput", className: "onsno-seed", hint: "192.168.x.x"},
-			{caption: "Connect", onclick: "connectClick"},
-			{kind: "Control", flex: 1},
-			{name: "status", kind: "Control", className: "onsno-status"}
 		]}
 	],
 
@@ -54,55 +46,30 @@ enyo.kind({
 		this.groups = [];
 		this.roomInfo = {};
 		this.volumeHoldUntil = 0;
-		this.seedHost = localStorage.getItem("onsno.seed") || this.defaultSeed;
-		this.$.seed.setValue(this.seedHost);
-		this.refreshTopology();
-		this.topologyTimer = setInterval(enyo.bind(this, "refreshTopology"), 15000);
+	},
+	// Poll only while this tab is showing.
+	start: function() {
+		this.stop();
+		this.refreshRooms();
+		this.refreshPlayer();
 		this.roomsTimer = setInterval(enyo.bind(this, "refreshRooms"), 10000);
 		this.playerTimer = setInterval(enyo.bind(this, "refreshPlayer"), 2000);
 	},
-	destroy: function() {
-		clearInterval(this.topologyTimer);
+	stop: function() {
 		clearInterval(this.roomsTimer);
 		clearInterval(this.playerTimer);
+		this.roomsTimer = this.playerTimer = null;
+	},
+	destroy: function() {
+		this.stop();
 		this.inherited(arguments);
 	},
-	setStatus: function(s) { this.$.status.setContent(s); },
+	setStatus: function(s) { this.owner.setStatus(s); },
 
-	// ---- topology / room list ----
-	connectClick: function() {
-		this.seedHost = this.$.seed.getValue().replace(/^\s+|\s+$/g, "");
-		localStorage.setItem("onsno.seed", this.seedHost);
-		this.refreshTopology();
-	},
-	refreshTopology: function() {
-		// Ask the seed speaker; if it is gone, try any speaker we knew about before.
-		var hosts = [this.seedHost], self = this;
-		(JSON.parse(localStorage.getItem("onsno.knownHosts") || "[]")).forEach(function(h) {
-			if (hosts.indexOf(h) < 0) { hosts.push(h); }
-		});
-		var tryNext = function(i) {
-			if (i >= hosts.length) {
-				self.setStatus("Can't reach a Sonos speaker at " + self.seedHost);
-				return;
-			}
-			Sonos.getGroups(hosts[i], function(err, groups) {
-				if (err) { self.log(err.message); return tryNext(i + 1); }
-				self.groupsLoaded(groups);
-			});
-		};
-		tryNext(0);
-	},
-	groupsLoaded: function(groups) {
-		var known = [], signature = [];
-		groups.forEach(function(g) {
-			signature.push(g.id + ":" + g.members.map(function(m) { return m.uuid; }).join(","));
-			g.members.forEach(function(m) { known.push(m.host); });
-		});
-		localStorage.setItem("onsno.knownHosts", JSON.stringify(known));
-		this.setStatus(groups.length + " rooms");
-		var changed = signature.join("|") != this.groupSignature;
-		this.groupSignature = signature.join("|");
+	setGroups: function(groups) {
+		var signature = Household.signature(groups);
+		var changed = signature != this.groupSignature;
+		this.groupSignature = signature;
 		this.groups = groups;
 		// Launch with {"room": "Kitchen"} to open on that room.
 		var wanted = (enyo.windowParams || {}).room;
@@ -120,8 +87,10 @@ enyo.kind({
 		if (changed) {
 			this.renderRooms();
 			this.renderMembers();
-			this.refreshRooms();
-			this.refreshPlayer();
+			if (this.playerTimer) {
+				this.refreshRooms();
+				this.refreshPlayer();
+			}
 		}
 	},
 	groupById: function(id) {

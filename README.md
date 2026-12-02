@@ -3,20 +3,29 @@
 Sonos controller for the HP TouchPad (webOS CE 3.2.0), Enyo 1 web app `io.github.incidentist.onsno`.
 It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webOS apps have no CORS).
 
-![onsno on the TouchPad](screenshot.png)
+![Home tab](screenshot-home.png)
 
-- `./package.sh` builds `package/*.ipk` (Redux 0.5 SDK jar), `./install.sh` installs and launches it.
-- Launch on a given room: `palm-launch --params '{"room":"Kitchen"}' io.github.incidentist.onsno`.
-- `tools/screenshot.sh out.png` grabs the device screen; `tools/make-icon.py` draws the icon.
+- **Home** tab: onsno presets and your Sonos favorites as tiles. Pick a room under "Play in", tap a tile.
+  Albums and playlists replace that room's queue (like the Sonos app's "Play Now"); stations and tracks play directly.
+- **Presets** (onsno's own, saved on the TouchPad): a favorite + the rooms to group (first room leads) + an
+  optional volume. Tap "+" to make one, hold a preset to edit or delete it.
+- **System** tab: every room with what's playing, transport, group and per-speaker volume.
+- **Exhibition**: one screen per group (swipe between them) with art, song, station and a Play/Pause button.
+  Enable it in Settings > Exhibition (it was enabled on the device with `addDockModeLaunchPoint`).
+  Preview it in a card: `tools/palm launch --params '{"preview":true}' io.github.incidentist.onsno`.
+
+Dev: `./package.sh`, `./install.sh`, `tools/palm launch|install ...`, `tools/screenshot.sh out.png`.
+Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}' io.github.incidentist.onsno`.
 
 ## How it works
 
-- `app/source/Sonos.js`: ES5 client (XMLHttpRequest + DOMParser). Protocol details follow
-  [node-sonos](https://github.com/bencevans/node-sonos) (MIT). ZoneGroupTopology for rooms/groups,
-  AVTransport for state/track/transport, RenderingControl / GroupRenderingControl for volume.
-- `app/source/Onsno.js`: UI. Polls topology every 15 s, room summaries every 10 s, the selected room every 2 s.
-- A web app can't do SSDP discovery, so it starts from a "seed" speaker IP (toolbar, saved in localStorage)
-  and remembers every speaker it has seen as fallbacks.
+- `Sonos.js`: ES5 UPnP client (XMLHttpRequest + DOMParser), protocol details from
+  [node-sonos](https://github.com/bencevans/node-sonos) (MIT). Favorites are ContentDirectory `FV:2`;
+  radio song comes from `r:streamContent`, the station from GetMediaInfo.
+- `Household.js`: a web app can't do SSDP, so rooms come from a "seed" speaker IP (toolbar) with every
+  speaker seen before as fallbacks. Shared by the card and the Exhibition window (same localStorage).
+- `BaseApp.js` is a headless root (`noWindow`) that opens `appview.html` (App: Home/System tabs) or
+  `exhibitionview.html` (dock), same pattern as ../nowplaying.
 
 ## Why not wrap play.sonos.com (v0.1)
 
@@ -25,8 +34,7 @@ and the Sonos web app is a Next.js bundle that uses all of it, so it stays blank
 
 ## Ideas
 
-- Queue view and favorites/playlists (ContentDirectory Browse of `FV:2`, `Q:0`).
-- Group/ungroup rooms (AVTransport SetAVTransportURI `x-rincon:<uuid>`, BecomeCoordinatorOfStandaloneGroup).
+- Queue view (ContentDirectory `Q:0`), Sonos playlists (`SQ:`).
 - Discovery via a webOS node service (SSDP over UDP) instead of a seed IP.
 - Exhibition (dock mode) now-playing view, like nowplaying.
 - UI reference for a fuller tablet controller: [noson-app](https://github.com/janbar/noson-app) (GPL-3, Qt/QML).

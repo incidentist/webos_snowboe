@@ -1,0 +1,4 @@
+#!/bin/sh
+# tools/palm launch|install|package ARGS... runs the Redux SDK tools.
+cmd=$1; shift
+exec /opt/homebrew/bin/java -Dpalm.command=palm-$cmd -jar "$(dirname "$0")/../../vvvvvv-port/toolchain/webOS-SDK-Redux/0.5/share/jars/webos-tools.jar" "$@"

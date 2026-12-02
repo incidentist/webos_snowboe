@@ -1,5 +1,10 @@
 enyo.depends(
 	"source/Sonos.js",
-	"source/Onsno.js",
+	"source/Household.js",
+	"source/BaseApp.js",
+	"source/SystemView.js",
+	"source/HomeView.js",
+	"source/App.js",
+	"source/ExhibitionView.js",
 	"source/app.css"
 );
