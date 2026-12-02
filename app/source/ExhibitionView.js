@@ -140,7 +140,7 @@ enyo.kind({
 		var g = this.groups[i], screen = this.$["screen" + i];
 		if (!g || !screen) { return; }
 		Sonos.getTransportState(g.coordinator.host, function(err, state) {
-			if (!err) { screen.setPlaying(state); }
+			if (!err) { screen.setPlaying(state); Recents.observe(g.coordinator.host, state); }
 		});
 		Sonos.getNowPlaying(g.coordinator.host, function(err, track) {
 			if (!err) { screen.setTrack(track); }

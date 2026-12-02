@@ -7,6 +7,9 @@ It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webO
 
 - **Home** tab: onsno presets and your Sonos favorites as tiles. Pick a room under "Play in", tap a tile.
   Albums and playlists replace that room's queue (like the Sonos app's "Play Now"); stations and tracks play directly.
+- **Recently played** (onsno's own list, since Sonos keeps recents in its cloud): favorites and presets started
+  from onsno, plus any radio/line-in/stream onsno sees playing in a room while it's open. Queue playback
+  started elsewhere isn't recorded (a queue can't be replayed later).
 - **Presets** (onsno's own, saved on the TouchPad): a favorite + the rooms to group (first room leads) + an
   optional volume. Tap "+" to make one, hold a preset to edit or delete it.
 - **System** tab: every room with what's playing, transport, group and per-speaker volume.

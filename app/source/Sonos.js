@@ -146,8 +146,9 @@ var Sonos = {
 	getMedia: function(host, inCallback) {
 		Sonos.call(host, "AVTransport", "GetMediaInfo", {InstanceID: 0}, function(err, res) {
 			if (err) { return inCallback(err); }
-			var media = {uri: Sonos.text(res, "CurrentURI"), title: "", art: "", isBroadcast: false};
+			var media = {uri: Sonos.text(res, "CurrentURI"), title: "", art: "", isBroadcast: false, meta: ""};
 			var meta = Sonos.text(res, "CurrentURIMetaData");
+			media.meta = meta == "NOT_IMPLEMENTED" ? "" : meta;
 			if (meta && meta != "NOT_IMPLEMENTED") {
 				var didl = Sonos.parseXml(meta);
 				media.title = Sonos.text(didl, "title");

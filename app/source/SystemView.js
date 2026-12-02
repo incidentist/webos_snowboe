@@ -123,6 +123,7 @@ enyo.kind({
 			var self = this;
 			Sonos.getTransportState(g.coordinator.host, function(err, state) {
 				if (err) { return; }
+				Recents.observe(g.coordinator.host, state);
 				Sonos.getNowPlaying(g.coordinator.host, function(err, track) {
 					if (err) { return; }
 					var label = self.stateLabel(state);

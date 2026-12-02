@@ -10,6 +10,8 @@ enyo.kind({
 			{name: "targets", kind: enyo.HFlexBox, flex: 1}
 		]},
 		{kind: "Scroller", flex: 1, components: [
+			{name: "recentsHeading", className: "onsno-heading", content: "Recently played"},
+			{name: "recents", className: "home-tiles home-row"},
 			{className: "onsno-heading", content: "Presets"},
 			{name: "presets", className: "home-tiles"},
 			{className: "onsno-heading", content: "Favorites"},
@@ -48,9 +50,12 @@ enyo.kind({
 		this.favorites = [];
 		this.presets = JSON.parse(localStorage.getItem("onsno.presets") || "[]");
 		this.targetUuid = localStorage.getItem("onsno.homeTarget");
+		Recents.onChange = enyo.bind(this, "renderRecents");
+		this.renderRecents();
 	},
 	start: function() {
 		if (!this.favoritesLoaded) { this.loadFavorites(); }
+		this.renderRecents();
 	},
 	stop: function() {},
 	setStatus: function(s) { this.owner.setStatus(s); },
@@ -105,6 +110,7 @@ enyo.kind({
 			self.favorites = favs;
 			self.renderFavorites();
 			self.renderPresets();
+			self.renderRecents();
 		});
 	},
 	renderFavorites: function() {
@@ -130,9 +136,42 @@ enyo.kind({
 		var fav = this.favorites[inSender.favIndex], g = this.targetGroup(), self = this;
 		if (!g) { return this.setStatus("Pick a room first"); }
 		this.setStatus("Starting " + fav.title + " in " + g.name + "…");
-		Sonos.playFavorite(g.coordinator, fav, function(err) {
-			self.setStatus(err ? "Couldn't play " + fav.title + ": " + err.message : "Playing " + fav.title + " in " + g.name);
+		this.playItem(fav, g);
+	},
+	playItem: function(item, g) {
+		var self = this;
+		Sonos.playFavorite(g.coordinator, item, function(err) {
+			self.setStatus(err ? "Couldn't play " + item.title + ": " + err.message : "Playing " + item.title + " in " + g.name);
+			if (!err) { Recents.add(item); }
 		});
+	},
+	// ---- recents ----
+	renderRecents: function() {
+		// One row of 7 fits across the screen; webOS 3 can't touch-scroll a nested horizontal row.
+		this.recents = Recents.list().slice(0, 7);
+		this.$.recents.destroyControls();
+		this.recents.forEach(function(r, i) {
+			// Favorites have better art than what the speaker reports for a stream.
+			var fav = this.favoriteByUri(r.uri);
+			this.$.recents.createComponent(this.tile(r.title, r.art || (fav && fav.art), this.ago(r.at), {recentIndex: i, onclick: "recentClick"}));
+		}, this);
+		if (!this.recents.length) {
+			this.$.recents.createComponent({className: "home-empty", content: "Things you play show up here."});
+		}
+		this.$.recents.render();
+	},
+	ago: function(t) {
+		var m = Math.round((new Date().getTime() - t) / 60000);
+		if (m < 1) { return "Just now"; }
+		if (m < 60) { return m + " min ago"; }
+		if (m < 60 * 24) { return Math.round(m / 60) + " hr ago"; }
+		return Math.round(m / 1440) + " days ago";
+	},
+	recentClick: function(inSender) {
+		var g = this.targetGroup();
+		if (!g) { return this.setStatus("Pick a room first"); }
+		this.setStatus("Starting " + this.recents[inSender.recentIndex].title + " in " + g.name + "…");
+		this.playItem(this.recents[inSender.recentIndex], g);
 	},
 	favoriteByUri: function(uri) {
 		for (var i = 0; i < this.favorites.length; i++) {
@@ -172,6 +211,7 @@ enyo.kind({
 		this.setStatus("Starting " + p.name + "…");
 		Sonos.playPreset(players, this.groups, fav, p.volume, function(err) {
 			self.setStatus(err ? p.name + ": " + err.message : "Playing " + p.name);
+			if (!err && fav) { Recents.add(fav); }
 			self.owner.refreshTopology();
 		});
 	},

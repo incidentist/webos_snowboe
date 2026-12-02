@@ -67,3 +67,8 @@
 	.ex-art { width: 440px; height: 440px; }
 	.ex-text { padding-left: 0; padding-top: 28px; text-align: center; -webkit-box-flex: 0; }
 }
+
+/* Recents: a single row of smaller tiles. */
+.home-row { white-space: nowrap; overflow: hidden; }
+.home-row .home-tile { width: 120px; }
+.home-row .home-tile-art { width: 120px; height: 120px; }
