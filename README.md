@@ -17,7 +17,9 @@ It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webO
   Enable it in Settings > Exhibition (it was enabled on the device with `addDockModeLaunchPoint`).
   Preview it in a card: `tools/palm launch --params '{"preview":true}' io.github.incidentist.onsno`.
 
-Dev: `./package.sh`, `./install.sh`, `tools/palm launch|install ...`, `tools/screenshot.sh out.png`.
+Dev: `./package.sh`, then `./install.sh` installs and launches over Wi-Fi (`USB=1 ./install.sh` for novacom).
+`tools/screenshot.sh out.png cw` grabs the screen (cw for portrait). More commands: `../tools/touchpad/tp`, see
+[its README](../tools/touchpad/README.md).
 Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}' io.github.incidentist.onsno`.
 
 ## How it works
