@@ -9,7 +9,7 @@
 .onsno-empty { color: #888; font-size: 20px; padding-top: 200px; text-align: center; }
 .onsno-group { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 16px; }
 .onsno-art { width: 260px; height: 260px; background: #2b2b30; }
-.onsno-meta { padding-left: 28px; }
+.onsno-meta { padding-left: 28px; -webkit-box-flex: 1; width: 0; }
 .onsno-title { font-size: 30px; font-weight: bold; line-height: 36px; max-height: 108px; overflow: hidden; }
 .onsno-artist { font-size: 22px; color: #ccc; margin-top: 8px; }
 .onsno-album { font-size: 18px; color: #999; margin-top: 4px; }
@@ -62,13 +62,20 @@
 .ex-dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #444; margin: 0 6px; }
 .ex-dot-on { background: #ddd; }
 .ex-clock { width: 120px; text-align: right; font-size: 22px; color: #888; }
-@media (orientation: portrait) {
-	.ex-layout { -webkit-box-orient: vertical; -webkit-box-pack: center; padding: 0 56px; }
-	.ex-art { width: 440px; height: 440px; }
-	.ex-text { padding-left: 0; padding-top: 28px; text-align: center; -webkit-box-flex: 0; }
-}
+.portrait .ex-layout { -webkit-box-orient: vertical; -webkit-box-pack: center; padding: 0 56px; }
+.portrait .ex-art { width: 440px; height: 440px; }
+.portrait .ex-text { padding-left: 0; padding-top: 28px; text-align: center; -webkit-box-flex: 0; }
 
 /* Recents: a single row of smaller tiles. */
 .home-row { white-space: nowrap; overflow: hidden; }
 .home-row .home-tile { width: 120px; }
 .home-row .home-tile-art { width: 120px; height: 120px; }
+
+/* Portrait (768 wide): the player pane is too narrow for art and text side by side, so stack them. */
+.portrait .onsno-rooms { width: 240px; }
+.portrait .onsno-player { padding: 20px 24px; }
+.portrait .onsno-nowplaying { -webkit-box-orient: vertical; -webkit-box-align: stretch; }
+.portrait .onsno-nowplaying .onsno-art { width: 280px; height: 280px; margin: 0 auto; display: block; }
+.portrait .onsno-nowplaying .onsno-meta { padding-left: 0; padding-top: 16px; -webkit-box-flex: 0; width: auto; text-align: center; }
+.portrait .onsno-nowplaying .onsno-title { font-size: 26px; line-height: 32px; max-height: 96px; }
+.portrait .onsno-volume-label { width: 100px; }

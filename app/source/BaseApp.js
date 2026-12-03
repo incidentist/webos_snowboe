@@ -45,3 +45,14 @@ function notifyRootClosed(name) {
 		enyo.windows.setWindowParams(root, {source: name, cmd: "unload"});
 	}
 }
+
+// webOS 3's WebKit doesn't apply "@media (orientation: portrait)", so mark the body instead
+// and write portrait rules as ".portrait ...".
+function updateOrientationClass() {
+	var b = document.body;
+	if (!b) { return; }
+	var portrait = window.innerHeight > window.innerWidth;
+	b.className = b.className.replace(/\s*\b(portrait|landscape)\b/g, "") + (portrait ? " portrait" : " landscape");
+}
+window.addEventListener("resize", updateOrientationClass, false);
+window.addEventListener("load", updateOrientationClass, false);

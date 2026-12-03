@@ -15,9 +15,9 @@ enyo.kind({
 				{name: "empty", className: "onsno-empty", content: "Looking for Sonos speakers…"},
 				{name: "player", kind: enyo.VFlexBox, flex: 1, showing: false, components: [
 					{name: "groupName", className: "onsno-group"},
-					{kind: enyo.HFlexBox, components: [
+					{kind: enyo.HFlexBox, className: "onsno-nowplaying", components: [
 						{name: "art", kind: "Image", className: "onsno-art", src: "images/blank.png"},
-						{kind: enyo.VFlexBox, flex: 1, className: "onsno-meta", components: [
+						{kind: enyo.VFlexBox, className: "onsno-meta", components: [
 							{name: "title", className: "onsno-title"},
 							{name: "artist", className: "onsno-artist"},
 							{name: "album", className: "onsno-album"},
