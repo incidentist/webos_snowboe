@@ -75,6 +75,8 @@ enyo.kind({
 		this.groups = [];
 		this.screens = [];
 		this.currentId = localStorage.getItem("onsno.exhibitionGroup");
+		Household.onDiscovery(enyo.bind(this, function() { if (!Household.connected) { this.refreshTopology(); } }));
+		Household.startDiscovery();
 		this.start();
 	},
 	start: function() {
@@ -170,6 +172,7 @@ enyo.kind({
 		}
 	},
 	unload: function() {
+		Household.stopDiscovery();
 		this.stop();
 		if (!(enyo.windowParams && enyo.windowParams.preview)) {
 			notifyRootClosed("ExhibitionView");

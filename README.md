@@ -32,8 +32,14 @@ Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}'
 - `Sonos.js`: ES5 UPnP client (XMLHttpRequest + DOMParser), protocol details from
   [node-sonos](https://github.com/bencevans/node-sonos) (MIT). Favorites are ContentDirectory `FV:2`;
   radio song comes from `r:streamContent`, the station from GetMediaInfo.
-- `Household.js`: a web app can't do SSDP, so rooms come from a "seed" speaker IP (toolbar) with every
-  speaker seen before as fallbacks. Shared by the card and the Exhibition window (same localStorage).
+- `Household.js`: finds speakers with no setup. webOS's own Bonjour service (`palm://com.palm.zeroconf/browse`
+  and `resolve`, `_sonos._tcp`) gives each speaker's IP and household id; SSDP doesn't work because the
+  TouchPad's firewall drops the replies, while mDNS (5353) is let in. Rooms come from whichever speaker
+  answers first: the last good one, then every Bonjour-found and previously seen speaker at once, then an IP typed
+  in the Speakers dialog (for networks without multicast). Loads are re-tried every 15 s, at once when a
+  speaker appears or Wi-Fi comes back (connectionmanager `getstatus`), and when the card is brought forward.
+  Same layering as Home Assistant and SoCo (live discovery + cache + manual host). Shared by the card and
+  the Exhibition window (same localStorage).
 - `BaseApp.js` is a headless root (`noWindow`) that opens `appview.html` (App: Home/System tabs) or
   `exhibitionview.html` (dock), same pattern as ../nowplaying.
 
@@ -45,6 +51,5 @@ and the Sonos web app is a Next.js bundle that uses all of it, so it stays blank
 ## Ideas
 
 - Queue view (ContentDirectory `Q:0`), Sonos playlists (`SQ:`).
-- Discovery via a webOS node service (SSDP over UDP) instead of a seed IP.
 - Exhibition (dock mode) now-playing view, like nowplaying.
 - UI reference for a fuller tablet controller: [noson-app](https://github.com/janbar/noson-app) (GPL-3, Qt/QML).

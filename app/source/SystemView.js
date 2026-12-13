@@ -66,6 +66,7 @@ enyo.kind({
 		this.inherited(arguments);
 	},
 	setStatus: function(s) { this.owner.setStatus(s); },
+	setEmptyText: function(s) { if (!this.groups.length) { this.$.empty.setContent(s); } },
 
 	setGroups: function(groups) {
 		var signature = Household.signature(groups);
