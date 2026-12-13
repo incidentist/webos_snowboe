@@ -4,6 +4,7 @@ enyo.depends(
 	"source/Recents.js",
 	"source/BaseApp.js",
 	"source/SystemView.js",
+	"source/RoomPicker.js",
 	"source/HomeView.js",
 	"source/App.js",
 	"source/ExhibitionView.js",

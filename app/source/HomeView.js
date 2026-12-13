@@ -5,9 +5,9 @@ enyo.kind({
 	kind: enyo.VFlexBox,
 	className: "onsno home",
 	components: [
-		{kind: enyo.HFlexBox, align: "center", className: "home-target-row", components: [
+		{className: "home-target-row", components: [
 			{className: "home-label", content: "Play in"},
-			{name: "targets", kind: enyo.HFlexBox, flex: 1}
+			{name: "targets", kind: "RoomPicker", showNewGroup: true, onChange: "targetsChanged", onGroupHold: "editGroup", onNewGroup: "newGroup"}
 		]},
 		{kind: "Scroller", flex: 1, components: [
 			{name: "recentsHeading", className: "onsno-heading", content: "Recently played"},
@@ -26,8 +26,8 @@ enyo.kind({
 			{kind: "RowGroup", caption: "Favorite", components: [
 				{name: "presetFavorite", kind: "ListSelector", items: []}
 			]},
-			{kind: "RowGroup", caption: "Rooms (first checked room leads the group)", components: [
-				{name: "presetRooms"}
+			{kind: "RowGroup", caption: "Rooms (the first one you pick leads the group)", components: [
+				{name: "presetRooms", kind: "RoomPicker", className: "picker picker-dialog"}
 			]},
 			{kind: "RowGroup", caption: "Volume", components: [
 				{kind: enyo.HFlexBox, align: "center", components: [
@@ -41,6 +41,19 @@ enyo.kind({
 				{kind: "Button", caption: "Cancel", flex: 1, onclick: "closeEditor"},
 				{kind: "Button", caption: "Save", flex: 1, className: "enyo-button-affirmative", onclick: "savePreset"}
 			]}
+		]},
+		{name: "groupEditor", kind: "ModalDialog", caption: "Group", lazy: false, className: "home-editor", components: [
+			{kind: "RowGroup", caption: "Name", components: [
+				{name: "groupName", kind: "Input", hint: "Downstairs"}
+			]},
+			{kind: "RowGroup", caption: "Rooms", components: [
+				{name: "groupRooms", kind: "RoomPicker", className: "picker picker-dialog"}
+			]},
+			{kind: enyo.HFlexBox, components: [
+				{name: "groupDelete", kind: "Button", caption: "Delete", className: "enyo-button-negative", onclick: "deleteGroup"},
+				{kind: "Button", caption: "Cancel", flex: 1, onclick: "closeGroupEditor"},
+				{kind: "Button", caption: "Save", flex: 1, className: "enyo-button-affirmative", onclick: "saveGroup"}
+			]}
 		]}
 	],
 
@@ -49,7 +62,10 @@ enyo.kind({
 		this.groups = [];
 		this.favorites = [];
 		this.presets = JSON.parse(localStorage.getItem("onsno.presets") || "[]");
-		this.targetUuid = localStorage.getItem("onsno.homeTarget");
+		// The rooms to play in. Older versions saved a single room as onsno.homeTarget.
+		var old = localStorage.getItem("onsno.homeTarget");
+		this.targetUuids = JSON.parse(localStorage.getItem("onsno.homeTargets") || (old ? JSON.stringify([old]) : "[]"));
+		this.savedGroups = Household.savedGroups();
 		Recents.onChange = enyo.bind(this, "renderRecents");
 		this.renderRecents();
 	},
@@ -65,35 +81,82 @@ enyo.kind({
 		if (signature == this.groupSignature) { return; }
 		this.groupSignature = signature;
 		this.groups = groups;
-		if (!this.targetGroup() && groups.length) { this.targetUuid = groups[0].coordinator.uuid; }
 		this.renderTargets();
+		// Rooms that went away drop out of the selection; with nothing left, start with the first group.
+		if (!this.targetUuids.length && groups.length) {
+			this.targetUuids = groups[0].members.map(function(m) { return m.uuid; });
+			this.$.targets.setSelected(this.targetUuids);
+		}
 		this.renderPresets();
 		if (!this.favoritesLoaded) { this.loadFavorites(); }
 	},
 
-	// The group whose coordinator (or any member) is the saved target room.
-	targetGroup: function() {
+	renderTargets: function() {
+		var players = Household.allPlayers(this.groups);
+		this.$.targets.setSelected(this.targetUuids);
+		this.$.targets.setup(players, Household.pickerGroups(this.groups, this.savedGroups));
+		this.targetUuids = this.$.targets.getSelected();
+	},
+	targetsChanged: function(inSender, uuids) {
+		this.targetUuids = uuids;
+		localStorage.setItem("onsno.homeTargets", JSON.stringify(uuids));
+	},
+	// The players to play in, in the order they were picked.
+	targetPlayers: function() {
+		return this.targetUuids.map(enyo.bind(this, "playerByUuid")).filter(function(p) { return p; });
+	},
+	// The Sonos group that is exactly the picked rooms, if there is one (then nothing needs regrouping).
+	exactGroup: function(players) {
+		var uuids = players.map(function(p) { return p.uuid; });
 		for (var i = 0; i < this.groups.length; i++) {
 			var g = this.groups[i];
-			for (var j = 0; j < g.members.length; j++) {
-				if (g.members[j].uuid == this.targetUuid) { return g; }
-			}
+			if (Household.sameRooms(uuids, g.members.map(function(m) { return m.uuid; }))) { return g; }
 		}
 		return null;
 	},
-	renderTargets: function() {
-		var target = this.targetGroup();
-		this.$.targets.destroyControls();
-		this.groups.forEach(function(g) {
-			this.$.targets.createComponent({kind: "Button", caption: g.name, uuid: g.coordinator.uuid, owner: this,
-				className: "home-target" + (g == target ? " enyo-button-blue" : ""), onclick: "targetClick"});
-		}, this);
-		this.$.targets.render();
+	targetLabel: function(players) {
+		var uuids = players.map(function(p) { return p.uuid; });
+		for (var i = 0; i < this.savedGroups.length; i++) {
+			if (Household.sameRooms(uuids, this.savedGroups[i].rooms)) { return this.savedGroups[i].name; }
+		}
+		return players.map(function(p) { return p.name; }).join(" + ");
 	},
-	targetClick: function(inSender) {
-		this.targetUuid = inSender.uuid;
-		localStorage.setItem("onsno.homeTarget", this.targetUuid);
+
+	// ---- saved groups ----
+	newGroup: function() {
+		this.openGroupEditor(-1);
+	},
+	editGroup: function(inSender, g) {
+		this.openGroupEditor(g.index);
+	},
+	openGroupEditor: function(index) {
+		this.editingGroup = index;
+		var g = index >= 0 ? this.savedGroups[index] : {name: "", rooms: this.targetUuids};
+		this.$.groupEditor.openAtCenter();
+		this.$.groupName.setValue(g.name);
+		this.$.groupRooms.setSelected(g.rooms);
+		this.$.groupRooms.setup(Household.allPlayers(this.groups), []);
+		this.$.groupDelete.setShowing(index >= 0);
+	},
+	closeGroupEditor: function() {
+		this.$.groupEditor.close();
+	},
+	saveGroup: function() {
+		var rooms = this.$.groupRooms.getSelected();
+		if (rooms.length < 2) { return this.setStatus("Pick two or more rooms for a group"); }
+		var g = {name: this.$.groupName.getValue() || "Group", rooms: rooms};
+		if (this.editingGroup >= 0) { this.savedGroups[this.editingGroup] = g; } else { this.savedGroups.push(g); }
+		this.saveGroups();
+	},
+	deleteGroup: function() {
+		this.savedGroups.splice(this.editingGroup, 1);
+		this.saveGroups();
+	},
+	saveGroups: function() {
+		Household.setSavedGroups(this.savedGroups);
+		this.closeGroupEditor();
 		this.renderTargets();
+		this.renderPresetGroups();
 	},
 
 	// ---- favorites ----
@@ -133,17 +196,33 @@ enyo.kind({
 		return t;
 	},
 	favoriteClick: function(inSender) {
-		var fav = this.favorites[inSender.favIndex], g = this.targetGroup(), self = this;
-		if (!g) { return this.setStatus("Pick a room first"); }
-		this.setStatus("Starting " + fav.title + " in " + g.name + "…");
-		this.playItem(fav, g);
+		this.playItem(this.favorites[inSender.favIndex]);
 	},
-	playItem: function(item, g) {
-		var self = this;
-		Sonos.playFavorite(g.coordinator, item, function(err) {
-			self.setStatus(err ? "Couldn't play " + item.title + ": " + err.message : "Playing " + item.title + " in " + g.name);
+	// Play in the picked rooms. If they aren't already one Sonos group, group them first
+	// (and drop rooms that aren't picked from that group), like a preset does.
+	playItem: function(item) {
+		var players = this.targetPlayers(), self = this;
+		if (!players.length) { return this.setStatus("Pick a room first"); }
+		var where = this.targetLabel(players), g = this.exactGroup(players);
+		this.setStatus("Starting " + item.title + " in " + where + "…");
+		var done = function(err) {
+			self.setStatus(err ? "Couldn't play " + item.title + ": " + err.message : "Playing " + item.title + " in " + where);
 			if (!err) { Recents.add(item); }
+			if (!g) { self.owner.refreshTopology(); }
+		};
+		if (g) { return Sonos.playFavorite(g.coordinator, item, done); }
+		Sonos.playPreset(this.leadFirst(players), this.groups, item, null, done);
+	},
+	// Lead with a room that already coordinates other picked rooms, so less has to move.
+	leadFirst: function(players) {
+		var uuids = players.map(function(p) { return p.uuid; }), best = null, bestCount = 1;
+		this.groups.forEach(function(g) {
+			if (uuids.indexOf(g.coordinator.uuid) < 0) { return; }
+			var n = g.members.filter(function(m) { return uuids.indexOf(m.uuid) >= 0; }).length;
+			if (n > bestCount) { best = g.coordinator.uuid; bestCount = n; }
 		});
+		if (!best) { return players; }
+		return players.filter(function(p) { return p.uuid == best; }).concat(players.filter(function(p) { return p.uuid != best; }));
 	},
 	// ---- recents ----
 	renderRecents: function() {
@@ -168,10 +247,7 @@ enyo.kind({
 		return Math.round(m / 1440) + " days ago";
 	},
 	recentClick: function(inSender) {
-		var g = this.targetGroup();
-		if (!g) { return this.setStatus("Pick a room first"); }
-		this.setStatus("Starting " + this.recents[inSender.recentIndex].title + " in " + g.name + "…");
-		this.playItem(this.recents[inSender.recentIndex], g);
+		this.playItem(this.recents[inSender.recentIndex]);
 	},
 	favoriteByUri: function(uri) {
 		for (var i = 0; i < this.favorites.length; i++) {
@@ -224,25 +300,21 @@ enyo.kind({
 	},
 	openEditor: function(index) {
 		this.editingIndex = index;
-		var target = this.targetGroup();
 		var p = index >= 0 ? this.presets[index] : {name: "", favoriteUri: this.favorites.length ? this.favorites[0].uri : "",
-			rooms: target ? [target.coordinator.uuid] : [], volume: null};
+			rooms: this.targetUuids.slice(0), volume: null};
 		this.$.editor.openAtCenter();
 		this.$.presetName.setValue(p.name);
 		this.$.presetFavorite.setItems(this.favorites.map(function(f) { return {caption: f.title, value: f.uri}; }));
 		if (p.favoriteUri) { this.$.presetFavorite.setValue(p.favoriteUri); }
-		this.$.presetRooms.destroyControls();
-		Household.allPlayers(this.groups).forEach(function(pl) {
-			this.$.presetRooms.createComponent({kind: "Item", layoutKind: "HFlexLayout", align: "center", owner: this, components: [
-				{kind: "CheckBox", uuid: pl.uuid, checked: p.rooms.indexOf(pl.uuid) >= 0, owner: this, name: "room_" + pl.uuid},
-				{content: pl.name, className: "home-room-name", owner: this}
-			]});
-		}, this);
-		this.$.presetRooms.render();
+		this.$.presetRooms.setSelected(p.rooms);
+		this.renderPresetGroups();
 		this.$.presetSetVolume.setChecked(p.volume !== null && p.volume !== undefined);
 		this.$.presetVolume.setPosition(p.volume === null || p.volume === undefined ? 25 : p.volume);
 		this.presetVolumeToggled();
 		this.$.presetDelete.setShowing(index >= 0);
+	},
+	renderPresetGroups: function() {
+		this.$.presetRooms.setup(Household.allPlayers(this.groups), Household.pickerGroups(this.groups, this.savedGroups));
 	},
 	presetVolumeToggled: function() {
 		var on = this.$.presetSetVolume.getChecked();
@@ -256,15 +328,9 @@ enyo.kind({
 		this.$.editor.close();
 	},
 	savePreset: function() {
-		var rooms = [];
-		// Keep the original order for rooms that were already in the preset, so the leader doesn't change.
-		var old = this.editingIndex >= 0 ? this.presets[this.editingIndex].rooms : [];
-		var checked = Household.allPlayers(this.groups).filter(function(pl) {
-			return this.$["room_" + pl.uuid].getChecked();
-		}, this).map(function(pl) { return pl.uuid; });
-		old.forEach(function(u) { if (checked.indexOf(u) >= 0) { rooms.push(u); } });
-		checked.forEach(function(u) { if (rooms.indexOf(u) < 0) { rooms.push(u); } });
-		if (!rooms.length) { return this.setStatus("Check at least one room"); }
+		// The picker keeps pick order, and the preset's existing rooms come first, so the leader doesn't change.
+		var rooms = this.$.presetRooms.getSelected();
+		if (!rooms.length) { return this.setStatus("Pick at least one room"); }
 		var p = {
 			name: this.$.presetName.getValue() || "Preset",
 			favoriteUri: this.$.presetFavorite.getValue(),

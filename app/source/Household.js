@@ -40,5 +40,30 @@ var Household = {
 		groups.forEach(function(g) { g.members.forEach(function(m) { out.push(m); }); });
 		out.sort(function(a, b) { return a.name < b.name ? -1 : 1; });
 		return out;
+	},
+
+	// onsno's own saved groups, like the Sonos app's (which live in Sonos's cloud, out of reach): [{name, rooms: [uuid]}]
+	savedGroups: function() { return JSON.parse(localStorage.getItem("onsno.groups") || "[]"); },
+	setSavedGroups: function(list) { localStorage.setItem("onsno.groups", JSON.stringify(list)); },
+
+	sameRooms: function(a, b) {
+		if (a.length != b.length) { return false; }
+		for (var i = 0; i < a.length; i++) { if (b.indexOf(a[i]) < 0) { return false; } }
+		return true;
+	},
+
+	// Chips for RoomPicker: saved groups, then rooms that are grouped on Sonos right now.
+	pickerGroups: function(groups, saved) {
+		var live = groups.filter(function(g) { return g.members.length > 1; }).map(function(g) {
+			return {name: g.members.map(function(m) { return m.name; }).join(" + "), rooms: g.members.map(function(m) { return m.uuid; }), saved: false, sub: "Grouped now"};
+		});
+		var out = saved.map(function(s, i) {
+			var now = live.some(function(l) { return Household.sameRooms(l.rooms, s.rooms); });
+			return {name: s.name, rooms: s.rooms, saved: true, index: i, sub: now ? "Grouped now" : s.rooms.length + " rooms"};
+		});
+		live.forEach(function(l) {
+			if (!saved.some(function(s) { return Household.sameRooms(l.rooms, s.rooms); })) { out.push(l); }
+		});
+		return out;
 	}
 };

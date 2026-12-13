@@ -5,7 +5,12 @@ It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webO
 
 ![Home tab](screenshot-home.png)
 
-- **Home** tab: onsno presets and your Sonos favorites as tiles. Pick a room under "Play in", tap a tile.
+- **Home** tab: onsno presets and your Sonos favorites as tiles. Pick rooms under "Play in", tap a tile.
+  If the picked rooms aren't one Sonos group yet, onsno groups them first (like a preset).
+- **Groups** in the room picker: onsno's saved groups ("+ Group" saves rooms under a name; hold one to rename
+  or delete it) and rooms Sonos has grouped right now (dashed). Tapping a group selects all its rooms;
+  unselecting one of those rooms turns the group off and leaves the rest selected. The preset editor uses
+  the same picker. Sonos's own saved groups live in its cloud, which a LAN app can't reach.
   Albums and playlists replace that room's queue (like the Sonos app's "Play Now"); stations and tracks play directly.
 - **Recently played** (onsno's own list, since Sonos keeps recents in its cloud): favorites and presets started
   from onsno, plus any radio/line-in/stream onsno sees playing in a room while it's open. Queue playback

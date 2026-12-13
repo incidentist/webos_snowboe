@@ -4,7 +4,7 @@ enyo.kind({
 	kind: enyo.VFlexBox,
 	className: "onsno",
 	components: [
-		{kind: "ApplicationEvents", onUnload: "unload"},
+		{kind: "ApplicationEvents", onUnload: "unload", onWindowRotated: "rotated"},
 		{name: "pane", kind: "Pane", flex: 1, onSelectView: "viewSelected", components: [
 			{name: "home", kind: "HomeView"},
 			{name: "system", kind: "SystemView"}
@@ -45,8 +45,12 @@ enyo.kind({
 		Household.setSeed(this.$.seed.getValue().replace(/^\s+|\s+$/g, ""));
 		this.refreshTopology();
 	},
+	// The resize event doesn't always come with a rotation (a turn end for end keeps the size),
+	// so check the orientation here and on every topology refresh too.
+	rotated: function() { updateOrientationClass(); },
 	refreshTopology: function() {
 		var self = this;
+		updateOrientationClass();
 		Household.load(function(err, groups) {
 			if (err) { return self.setStatus(err.message); }
 			self.$.home.setGroups(groups);

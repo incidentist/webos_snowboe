@@ -79,3 +79,21 @@
 .portrait .onsno-nowplaying .onsno-meta { padding-left: 0; padding-top: 16px; -webkit-box-flex: 0; width: auto; text-align: center; }
 .portrait .onsno-nowplaying .onsno-title { font-size: 26px; line-height: 32px; max-height: 96px; }
 .portrait .onsno-volume-label { width: 100px; }
+
+/* Room picker: group chips, then a line break, then room chips. Selected chips are lit. */
+.home-target-row { padding: 10px 0 2px; }
+.home-target-row .home-label { margin-bottom: 2px; }
+.picker-chip { display: inline-block; vertical-align: top; margin: 4px 8px 4px 0; padding: 7px 14px; min-height: 22px;
+	border: 1px solid #444; border-radius: 18px; background: #2b2b30; color: #ddd; font-size: 16px; line-height: 22px; }
+.picker-chip-sub { font-size: 11px; line-height: 13px; color: #888; }
+.picker-chip-sub:empty { display: none; }
+.picker-group { border-radius: 8px; padding: 5px 14px; }
+.picker-live { border-style: dashed; }
+.picker-new { border-style: dashed; background: transparent; color: #aaa; border-radius: 8px; padding: 5px 14px; }
+.picker-on { background: #e8e8e8; border-color: #e8e8e8; color: #111; }
+.picker-on .picker-chip-sub { color: #555; }
+.picker-break { display: block; height: 0; }
+.picker-dialog { padding: 6px 8px; }
+.picker-dialog .picker-chip { border-color: #bbb; background: #f2f2f2; color: #222; }
+.picker-dialog .picker-on { background: #3a7bd5; border-color: #3a7bd5; color: #fff; }
+.picker-dialog .picker-on .picker-chip-sub { color: #dde; }
