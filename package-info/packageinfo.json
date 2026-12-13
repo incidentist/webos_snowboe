@@ -1,0 +1,9 @@
+{
+	"id": "io.github.incidentist.onsno",
+	"package_format_version": 2,
+	"loc_name": "onsno",
+	"version": "0.8.0",
+	"vendor": "incidentist",
+	"app": "io.github.incidentist.onsno",
+	"services": ["io.github.incidentist.onsno.service"]
+}

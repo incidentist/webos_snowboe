@@ -66,6 +66,7 @@ enyo.kind({
 		var old = localStorage.getItem("onsno.homeTarget");
 		this.targetUuids = JSON.parse(localStorage.getItem("onsno.homeTargets") || (old ? JSON.stringify([old]) : "[]"));
 		this.savedGroups = Household.savedGroups();
+		this.areas = Household.cachedAreas();
 		Recents.onChange = enyo.bind(this, "renderRecents");
 		this.renderRecents();
 	},
@@ -77,6 +78,7 @@ enyo.kind({
 	setStatus: function(s) { this.owner.setStatus(s); },
 
 	setGroups: function(groups) {
+		this.refreshAreas();
 		var signature = Household.signature(groups);
 		if (signature == this.groupSignature) { return; }
 		this.groupSignature = signature;
@@ -94,8 +96,25 @@ enyo.kind({
 	renderTargets: function() {
 		var players = Household.allPlayers(this.groups);
 		this.$.targets.setSelected(this.targetUuids);
-		this.$.targets.setup(players, Household.pickerGroups(this.groups, this.savedGroups));
+		// With the Sonos app's saved groups available, onsno's own "+ Group" is only clutter.
+		this.$.targets.setShowNewGroup(!this.areas || this.savedGroups.length > 0);
+		this.$.targets.setup(players, Household.pickerGroups(this.groups, this.savedGroups, this.areas));
 		this.targetUuids = this.$.targets.getSelected();
+	},
+	// The Sonos app's saved groups. setGroups runs on every topology refresh (15 s), so a failed or lost
+	// answer is simply asked for again; after a success, re-read at most once a minute.
+	refreshAreas: function(force) {
+		var now = new Date().getTime(), self = this;
+		if (!force && (now - (this.areasAt || 0) < 60000 || now - (this.areasAsked || 0) < 12000)) { return; }
+		this.areasAsked = now;
+		Household.loadAreas(function(err, areas) {
+			self.areasAsked = 0;
+			if (err) { console.log("onsno: Sonos saved groups unavailable: " + err.message); return; }
+			self.areasAt = new Date().getTime();
+			if (JSON.stringify(areas) == JSON.stringify(self.areas)) { return; }
+			self.areas = areas;
+			self.renderTargets();
+		});
 	},
 	targetsChanged: function(inSender, uuids) {
 		this.targetUuids = uuids;
@@ -115,9 +134,9 @@ enyo.kind({
 		return null;
 	},
 	targetLabel: function(players) {
-		var uuids = players.map(function(p) { return p.uuid; });
-		for (var i = 0; i < this.savedGroups.length; i++) {
-			if (Household.sameRooms(uuids, this.savedGroups[i].rooms)) { return this.savedGroups[i].name; }
+		var uuids = players.map(function(p) { return p.uuid; }), named = (this.areas || []).concat(this.savedGroups);
+		for (var i = 0; i < named.length; i++) {
+			if (Household.sameRooms(uuids, named[i].rooms)) { return named[i].name; }
 		}
 		return players.map(function(p) { return p.name; }).join(" + ");
 	},
@@ -162,6 +181,7 @@ enyo.kind({
 	// ---- favorites ----
 	loadFavorites: function() {
 		var self = this;
+		if (!Household.anyHost()) { return; }   // setGroups calls this again once a speaker answers
 		Sonos.getFavorites(Household.anyHost(), function(err, favs) {
 			if (err) {
 				self.$.favorites.destroyControls();
@@ -314,7 +334,7 @@ enyo.kind({
 		this.$.presetDelete.setShowing(index >= 0);
 	},
 	renderPresetGroups: function() {
-		this.$.presetRooms.setup(Household.allPlayers(this.groups), Household.pickerGroups(this.groups, this.savedGroups));
+		this.$.presetRooms.setup(Household.allPlayers(this.groups), Household.pickerGroups(this.groups, this.savedGroups, this.areas));
 	},
 	presetVolumeToggled: function() {
 		var on = this.$.presetSetVolume.getChecked();

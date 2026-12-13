@@ -172,17 +172,59 @@ var Household = {
 		return true;
 	},
 
-	// Chips for RoomPicker: saved groups, then rooms that are grouped on Sonos right now.
-	pickerGroups: function(groups, saved) {
+	// ---- the Sonos app's saved groups ----
+	// They live on the speakers as "areas" in the JSON API at https://<speaker>:1443/api/v1/households/<id>/areas.
+	// That needs TLS 1.2, which only webOS CE's curl has, so onsno's own service (service/) fetches it.
+	// inCallback(err, [{name, rooms: [uuid], readOnly}]); the last answer is kept in onsno.areas.
+	cachedAreas: function() { return JSON.parse(localStorage.getItem("onsno.areas") || "null"); },
+	loadAreas: function(inCallback) {
+		var host = Household.lastHost;
+		if (!host || typeof PalmServiceBridge == "undefined") { return inCallback(new Error("not available")); }
+		Sonos.getHouseholdId(host, function(err, hh) {
+			if (err || !hh) { return inCallback(err || new Error("no household id")); }
+			Household.serviceGet(host, "/api/v1/households/" + hh + "/areas", function(err, body) {
+				if (err || !body || !body.areas) { return inCallback(err || new Error("no areas")); }
+				var areas = body.areas.map(function(a) { return {name: a.name, rooms: a.playerIds || [], readOnly: !!a.isReadOnly}; });
+				localStorage.setItem("onsno.areas", JSON.stringify(areas));
+				inCallback(null, areas);
+			});
+		});
+	},
+	serviceGet: function(host, path, inCallback) {
+		var b = new PalmServiceBridge(), answered = false;
+		var timer = setTimeout(function() { finish(new Error("onsno service timed out")); }, 15000);
+		var finish = function(err, body) {
+			if (answered) { return; }
+			answered = true;
+			clearTimeout(timer);
+			try { b.cancel(); } catch (e) {}
+			inCallback(err, body);
+		};
+		b.onservicecallback = function(json) {
+			var r;
+			try { r = JSON.parse(json); } catch (e) { return finish(new Error("bad reply")); }
+			finish(r.returnValue ? null : new Error(r.errorText || "failed"), r.body);
+		};
+		b.call("palm://io.github.incidentist.onsno.service/get", JSON.stringify({host: host, path: path}));
+	},
+
+	// Chips for RoomPicker: the Sonos app's saved groups, onsno's own saved groups,
+	// then rooms that are grouped on Sonos right now (unless a saved group already matches them).
+	pickerGroups: function(groups, saved, areas) {
+		areas = areas || [];
 		var live = groups.filter(function(g) { return g.members.length > 1; }).map(function(g) {
 			return {name: g.members.map(function(m) { return m.name; }).join(" + "), rooms: g.members.map(function(m) { return m.uuid; }), saved: false, sub: "Grouped now"};
 		});
-		var out = saved.map(function(s, i) {
+		var isLive = function(rooms) { return live.some(function(l) { return Household.sameRooms(l.rooms, rooms); }); };
+		var out = areas.map(function(a) {
+			return {name: a.name, rooms: a.rooms, saved: false, sub: isLive(a.rooms) ? "Grouped now" : a.rooms.length + " rooms"};
+		});
+		out = out.concat(saved.map(function(s, i) {
 			var now = live.some(function(l) { return Household.sameRooms(l.rooms, s.rooms); });
 			return {name: s.name, rooms: s.rooms, saved: true, index: i, sub: now ? "Grouped now" : s.rooms.length + " rooms"};
-		});
+		}));
 		live.forEach(function(l) {
-			if (!saved.some(function(s) { return Household.sameRooms(l.rooms, s.rooms); })) { out.push(l); }
+			if (!saved.concat(areas).some(function(s) { return Household.sameRooms(l.rooms, s.rooms); })) { out.push(l); }
 		});
 		return out;
 	}

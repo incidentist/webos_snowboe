@@ -85,6 +85,13 @@ var Sonos = {
 
 	// Groups (zones) on the household, as seen by any one speaker.
 	// inCallback(err, [{id, name, coordinator: {uuid, host, name}, members: [{uuid, host, name}]}])
+	// The household id the speakers' JSON API wants (longer than the hhid in Bonjour's TXT record).
+	getHouseholdId: function(host, inCallback) {
+		Sonos.call(host, "ZoneGroupTopology", "GetZoneGroupAttributes", {}, function(err, res) {
+			if (err) { return inCallback(err); }
+			inCallback(null, Sonos.text(res, "CurrentMuseHouseholdId"));
+		});
+	},
 	getGroups: function(host, inCallback) {
 		Sonos.call(host, "ZoneGroupTopology", "GetZoneGroupState", {}, function(err, res) {
 			if (err) { return inCallback(err); }
