@@ -74,8 +74,8 @@ var Sonos = {
 				e.upnpCode = code ? +code[1] : 0;
 				// 800 on AddURIToQueue/SetAVTransportURI: the music service wouldn't hand over the item.
 				if (e.upnpCode == 800 && /URI/.test(action)) {
-					e.message = "the music service didn't return it. It may no longer be available there; " +
-						"try playing it in the Sonos app, and re-save the favorite if that works (" + action + ", UPnP 800)";
+					e.message = "That content is unavailable.";
+					e.unavailable = true;
 				}
 				finish(e);
 				return;

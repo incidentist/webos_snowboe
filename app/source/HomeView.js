@@ -71,6 +71,10 @@ enyo.kind({
 	},
 	stop: function() {},
 	setStatus: function(s) { this.owner.setStatus(s); },
+	// A webOS banner notification (the system's toast), for errors worth noticing.
+	banner: function(text) {
+		try { enyo.windows.addBannerMessage(text, "{}"); } catch (e) { console.log("snowboe: " + text); }
+	},
 
 	setGroups: function(groups) {
 		this.refreshAreas();
@@ -235,6 +239,7 @@ enyo.kind({
 		this.setStatus("Starting " + item.title + " in " + where + "…");
 		var done = function(err) {
 			self.setStatus(err ? "Couldn't play " + item.title + ": " + err.message : "Playing " + item.title + " in " + where);
+			if (err && err.unavailable) { self.banner("Couldn't play " + item.title + ": " + err.message); }
 			if (!err) { Recents.add(item); }
 			if (!g) { self.owner.refreshTopology(); }
 		};
@@ -315,6 +320,7 @@ enyo.kind({
 		this.setStatus("Starting " + p.name + "…");
 		Sonos.playPreset(players, this.groups, fav, p.volume, function(err) {
 			self.setStatus(err ? p.name + ": " + err.message : "Playing " + p.name);
+			if (err && err.unavailable) { self.banner("Couldn't play " + p.name + ": " + err.message); }
 			if (!err && fav) { Recents.add(fav); }
 			self.owner.refreshTopology();
 		});
