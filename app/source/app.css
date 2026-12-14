@@ -1,31 +1,31 @@
-.onsno { background: #1b1b1d; color: #eee; }
-.onsno-rooms { width: 300px; background: #111113; border-right: 1px solid #333; }
-.onsno-heading { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; padding: 16px 16px 8px; }
-.onsno-room { padding: 12px 16px; border-bottom: 1px solid #222; }
-.onsno-room-selected { background: #2b2b30; border-left: 4px solid #f5f5f5; padding-left: 12px; }
-.onsno-room-name { font-size: 20px; }
-.onsno-room-info { font-size: 14px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.onsno-player { padding: 24px 32px; }
-.onsno-empty { color: #888; font-size: 20px; padding-top: 200px; text-align: center; }
-.onsno-group { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 16px; }
-.onsno-art { width: 260px; height: 260px; background: #2b2b30; }
-.onsno-meta { padding-left: 28px; -webkit-box-flex: 1; width: 0; }
-.onsno-title { font-size: 30px; font-weight: bold; line-height: 36px; max-height: 108px; overflow: hidden; }
-.onsno-artist { font-size: 22px; color: #ccc; margin-top: 8px; }
-.onsno-album { font-size: 18px; color: #999; margin-top: 4px; }
-.onsno-progress { margin-top: 24px; }
-.onsno-time { font-size: 14px; color: #999; }
-.onsno-transport { margin-top: 16px; }
-.onsno-btn { width: 70px; margin: 0 4px; }
-.onsno-play { width: 100px; }
-.onsno-volume-row { margin-top: 18px; }
-.onsno-member { margin-top: 4px; }
-.onsno-volume-label { width: 120px; font-size: 16px; color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.onsno-volume-value { width: 40px; text-align: right; font-size: 16px; color: #ccc; }
-.onsno-seed-label { color: #ccc; padding: 0 8px; }
-.onsno-seed { width: 180px; }
+.snowboe { background: #1b1b1d; color: #eee; }
+.snowboe-rooms { width: 300px; background: #111113; border-right: 1px solid #333; }
+.snowboe-heading { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; padding: 16px 16px 8px; }
+.snowboe-room { padding: 12px 16px; border-bottom: 1px solid #222; }
+.snowboe-room-selected { background: #2b2b30; border-left: 4px solid #f5f5f5; padding-left: 12px; }
+.snowboe-room-name { font-size: 20px; }
+.snowboe-room-info { font-size: 14px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.snowboe-player { padding: 24px 32px; }
+.snowboe-empty { color: #888; font-size: 20px; padding-top: 200px; text-align: center; }
+.snowboe-group { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 16px; }
+.snowboe-art { width: 260px; height: 260px; background: #2b2b30; }
+.snowboe-meta { padding-left: 28px; -webkit-box-flex: 1; width: 0; }
+.snowboe-title { font-size: 30px; font-weight: bold; line-height: 36px; max-height: 108px; overflow: hidden; }
+.snowboe-artist { font-size: 22px; color: #ccc; margin-top: 8px; }
+.snowboe-album { font-size: 18px; color: #999; margin-top: 4px; }
+.snowboe-progress { margin-top: 24px; }
+.snowboe-time { font-size: 14px; color: #999; }
+.snowboe-transport { margin-top: 16px; }
+.snowboe-btn { width: 70px; margin: 0 4px; }
+.snowboe-play { width: 100px; }
+.snowboe-volume-row { margin-top: 18px; }
+.snowboe-member { margin-top: 4px; }
+.snowboe-volume-label { width: 120px; font-size: 16px; color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.snowboe-volume-value { width: 40px; text-align: right; font-size: 16px; color: #ccc; }
+.snowboe-seed-label { color: #ccc; padding: 0 8px; }
+.snowboe-seed { width: 180px; }
 /* Takes the toolbar's spare width and cuts long messages short, so the Speakers button stays put. */
-.onsno-status { color: #aaa; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.snowboe-status { color: #aaa; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 	-webkit-box-flex: 1; width: 0; text-align: right; }
 
 /* ---- Home tab ---- */
@@ -33,7 +33,7 @@
 .home-target-row { padding: 12px 0 4px; }
 .home-label { color: #888; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-right: 12px; }
 .home-target { margin: 0 4px; min-width: 0; padding: 0 14px; }
-.home .onsno-heading { padding-left: 4px; }
+.home .snowboe-heading { padding-left: 4px; }
 .home-tiles { padding-bottom: 8px; }
 .home-tile { display: inline-block; vertical-align: top; width: 150px; margin: 6px 10px 10px 4px; }
 .home-tile-art { width: 150px; height: 150px; background: #2b2b30; border-radius: 6px; }
@@ -74,13 +74,13 @@
 .home-row .home-tile-art { width: 120px; height: 120px; }
 
 /* Portrait (768 wide): the player pane is too narrow for art and text side by side, so stack them. */
-.portrait .onsno-rooms { width: 240px; }
-.portrait .onsno-player { padding: 20px 24px; }
-.portrait .onsno-nowplaying { -webkit-box-orient: vertical; -webkit-box-align: stretch; }
-.portrait .onsno-nowplaying .onsno-art { width: 280px; height: 280px; margin: 0 auto; display: block; }
-.portrait .onsno-nowplaying .onsno-meta { padding-left: 0; padding-top: 16px; -webkit-box-flex: 0; width: auto; text-align: center; }
-.portrait .onsno-nowplaying .onsno-title { font-size: 26px; line-height: 32px; max-height: 96px; }
-.portrait .onsno-volume-label { width: 100px; }
+.portrait .snowboe-rooms { width: 240px; }
+.portrait .snowboe-player { padding: 20px 24px; }
+.portrait .snowboe-nowplaying { -webkit-box-orient: vertical; -webkit-box-align: stretch; }
+.portrait .snowboe-nowplaying .snowboe-art { width: 280px; height: 280px; margin: 0 auto; display: block; }
+.portrait .snowboe-nowplaying .snowboe-meta { padding-left: 0; padding-top: 16px; -webkit-box-flex: 0; width: auto; text-align: center; }
+.portrait .snowboe-nowplaying .snowboe-title { font-size: 26px; line-height: 32px; max-height: 96px; }
+.portrait .snowboe-volume-label { width: 100px; }
 
 /* Room picker: group chips, then a line break, then room chips. Selected chips are lit. */
 .home-target-row { padding: 10px 0 2px; }

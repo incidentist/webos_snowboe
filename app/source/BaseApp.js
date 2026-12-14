@@ -9,6 +9,13 @@ enyo.kind({
 	],
 	launch: function() {
 		var p = enyo.windowParams || {};
+		// One-time move of settings from the app's old id (onsno): launch with {"importSettings": {key: value}}.
+		// localStorage lives in LunaSysMgr's memory, so writing the database file directly doesn't take.
+		if (p.importSettings) {
+			for (var k in p.importSettings) {
+				if (/^snowboe\./.test(k)) { localStorage.setItem(k, p.importSettings[k]); }
+			}
+		}
 		if (p.preview) {
 			// palm-launch -p '{"preview":true}' shows the Exhibition view in a normal card, for testing.
 			enyo.windows.openWindow("exhibitionview.html", "ExhibitionPreview", p);

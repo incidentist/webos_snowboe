@@ -1,20 +1,20 @@
 // The "Home" tab: presets and Sonos favorites as tiles. Tap to play in the chosen room.
-// A preset is onsno's own: a favorite + a set of rooms to group + an optional volume (saved in localStorage).
+// A preset is snowboe's own: a favorite + a set of rooms to group + an optional volume (saved in localStorage).
 enyo.kind({
 	name: "HomeView",
 	kind: enyo.VFlexBox,
-	className: "onsno home",
+	className: "snowboe home",
 	components: [
 		{className: "home-target-row", components: [
 			{className: "home-label", content: "Play in"},
 			{name: "targets", kind: "RoomPicker", onChange: "targetsChanged"}
 		]},
 		{kind: "Scroller", flex: 1, components: [
-			{name: "recentsHeading", className: "onsno-heading", content: "Recently played"},
+			{name: "recentsHeading", className: "snowboe-heading", content: "Recently played"},
 			{name: "recents", className: "home-tiles home-row"},
-			{className: "onsno-heading", content: "Presets"},
+			{className: "snowboe-heading", content: "Presets"},
 			{name: "presets", className: "home-tiles"},
-			{className: "onsno-heading", content: "Favorites"},
+			{className: "snowboe-heading", content: "Favorites"},
 			{name: "favorites", className: "home-tiles", components: [
 				{className: "home-empty", content: "Loading favorites…"}
 			]}
@@ -33,7 +33,7 @@ enyo.kind({
 				{kind: enyo.HFlexBox, align: "center", components: [
 					{name: "presetSetVolume", kind: "CheckBox", onChange: "presetVolumeToggled"},
 					{name: "presetVolume", kind: "Slider", flex: 1, onChanging: "presetVolumeChanging", onChange: "presetVolumeChanging"},
-					{name: "presetVolumeValue", className: "onsno-volume-value"}
+					{name: "presetVolumeValue", className: "snowboe-volume-value"}
 				]}
 			]},
 			{kind: enyo.HFlexBox, components: [
@@ -48,10 +48,10 @@ enyo.kind({
 		this.inherited(arguments);
 		this.groups = [];
 		this.favorites = [];
-		this.presets = JSON.parse(localStorage.getItem("onsno.presets") || "[]");
-		// The rooms to play in. Older versions saved a single room as onsno.homeTarget.
-		var old = localStorage.getItem("onsno.homeTarget");
-		this.targetUuids = JSON.parse(localStorage.getItem("onsno.homeTargets") || (old ? JSON.stringify([old]) : "[]"));
+		this.presets = JSON.parse(localStorage.getItem("snowboe.presets") || "[]");
+		// The rooms to play in. Older versions saved a single room as snowboe.homeTarget.
+		var old = localStorage.getItem("snowboe.homeTarget");
+		this.targetUuids = JSON.parse(localStorage.getItem("snowboe.homeTargets") || (old ? JSON.stringify([old]) : "[]"));
 		this.areas = Household.cachedAreas();
 		Recents.onChange = enyo.bind(this, "renderRecents");
 		this.renderRecents();
@@ -93,7 +93,7 @@ enyo.kind({
 		this.areasAsked = now;
 		Household.loadAreas(function(err, areas) {
 			self.areasAsked = 0;
-			if (err) { console.log("onsno: Sonos saved groups unavailable: " + err.message); return; }
+			if (err) { console.log("snowboe: Sonos saved groups unavailable: " + err.message); return; }
 			self.areasAt = new Date().getTime();
 			if (JSON.stringify(areas) == JSON.stringify(self.areas)) { return; }
 			self.areas = areas;
@@ -102,7 +102,7 @@ enyo.kind({
 	},
 	targetsChanged: function(inSender, uuids) {
 		this.targetUuids = uuids;
-		localStorage.setItem("onsno.homeTargets", JSON.stringify(uuids));
+		localStorage.setItem("snowboe.homeTargets", JSON.stringify(uuids));
 	},
 	// The players to play in, in the order they were picked.
 	targetPlayers: function() {
@@ -315,7 +315,7 @@ enyo.kind({
 		this.closeEditor();
 	},
 	savePresets: function() {
-		localStorage.setItem("onsno.presets", JSON.stringify(this.presets));
+		localStorage.setItem("snowboe.presets", JSON.stringify(this.presets));
 		this.renderPresets();
 	}
 });

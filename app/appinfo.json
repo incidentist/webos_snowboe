@@ -1,10 +1,10 @@
 {
-	"id": "io.github.incidentist.onsno",
+	"id": "com.binkonomics.snowboe",
 	"version": "0.8.2",
-	"vendor": "incidentist",
+	"vendor": "Binkonomics",
 	"type": "web",
 	"main": "index.html",
-	"title": "onsno",
+	"title": "snowboe",
 	"icon": "icon.png",
 	"uiRevision": 2,
 	"noWindow": true,

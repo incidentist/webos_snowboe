@@ -2,39 +2,39 @@
 enyo.kind({
 	name: "SystemView",
 	kind: enyo.VFlexBox,
-	className: "onsno",
+	className: "snowboe",
 	components: [
 		{kind: enyo.HFlexBox, flex: 1, components: [
-			{kind: enyo.VFlexBox, className: "onsno-rooms", components: [
-				{className: "onsno-heading", content: "Rooms"},
+			{kind: enyo.VFlexBox, className: "snowboe-rooms", components: [
+				{className: "snowboe-heading", content: "Rooms"},
 				{kind: "Scroller", flex: 1, components: [
 					{name: "roomList"}
 				]}
 			]},
-			{kind: enyo.VFlexBox, flex: 1, className: "onsno-player", components: [
-				{name: "empty", className: "onsno-empty", content: "Looking for Sonos speakers…"},
+			{kind: enyo.VFlexBox, flex: 1, className: "snowboe-player", components: [
+				{name: "empty", className: "snowboe-empty", content: "Looking for Sonos speakers…"},
 				{name: "player", kind: enyo.VFlexBox, flex: 1, showing: false, components: [
-					{name: "groupName", className: "onsno-group"},
-					{kind: enyo.HFlexBox, className: "onsno-nowplaying", components: [
-						{name: "art", kind: "Image", className: "onsno-art", src: "images/blank.png"},
-						{kind: enyo.VFlexBox, className: "onsno-meta", components: [
-							{name: "title", className: "onsno-title"},
-							{name: "artist", className: "onsno-artist"},
-							{name: "album", className: "onsno-album"},
-							{name: "progress", kind: "ProgressBar", className: "onsno-progress"},
-							{name: "time", className: "onsno-time"}
+					{name: "groupName", className: "snowboe-group"},
+					{kind: enyo.HFlexBox, className: "snowboe-nowplaying", components: [
+						{name: "art", kind: "Image", className: "snowboe-art", src: "images/blank.png"},
+						{kind: enyo.VFlexBox, className: "snowboe-meta", components: [
+							{name: "title", className: "snowboe-title"},
+							{name: "artist", className: "snowboe-artist"},
+							{name: "album", className: "snowboe-album"},
+							{name: "progress", kind: "ProgressBar", className: "snowboe-progress"},
+							{name: "time", className: "snowboe-time"}
 						]}
 					]},
 					// Under the art and song info rather than beside the art, so the buttons always have the pane's full width.
-					{kind: enyo.HFlexBox, pack: "center", className: "onsno-transport", components: [
-						{name: "prev", kind: "Button", caption: "Prev", className: "onsno-btn", onclick: "previousClick"},
-						{name: "playPause", kind: "Button", caption: "Play", className: "onsno-btn onsno-play", onclick: "playPauseClick"},
-						{name: "next", kind: "Button", caption: "Next", className: "onsno-btn", onclick: "nextClick"}
+					{kind: enyo.HFlexBox, pack: "center", className: "snowboe-transport", components: [
+						{name: "prev", kind: "Button", caption: "Prev", className: "snowboe-btn", onclick: "previousClick"},
+						{name: "playPause", kind: "Button", caption: "Play", className: "snowboe-btn snowboe-play", onclick: "playPauseClick"},
+						{name: "next", kind: "Button", caption: "Next", className: "snowboe-btn", onclick: "nextClick"}
 					]},
-					{kind: enyo.HFlexBox, align: "center", className: "onsno-volume-row", components: [
-						{name: "groupVolumeLabel", className: "onsno-volume-label", content: "Volume"},
+					{kind: enyo.HFlexBox, align: "center", className: "snowboe-volume-row", components: [
+						{name: "groupVolumeLabel", className: "snowboe-volume-label", content: "Volume"},
 						{name: "groupVolume", kind: "Slider", flex: 1, onChanging: "groupVolumeChanging", onChange: "groupVolumeChange"},
-						{name: "groupVolumeValue", className: "onsno-volume-value"}
+						{name: "groupVolumeValue", className: "snowboe-volume-value"}
 					]},
 					{name: "members"}
 				]}
@@ -82,7 +82,7 @@ enyo.kind({
 			}, this);
 		}
 		if (!this.selectedId || !this.groupById(this.selectedId)) {
-			this.selectedId = groups.length ? (localStorage.getItem("onsno.selected") || groups[0].id) : null;
+			this.selectedId = groups.length ? (localStorage.getItem("snowboe.selected") || groups[0].id) : null;
 			if (!this.groupById(this.selectedId) && groups.length) { this.selectedId = groups[0].id; }
 			changed = true;
 		}
@@ -104,17 +104,17 @@ enyo.kind({
 	renderRooms: function() {
 		this.$.roomList.destroyControls();
 		this.groups.forEach(function(g, i) {
-			this.$.roomList.createComponent({name: "room" + i, groupId: g.id, className: "onsno-room" + (g.id == this.selectedId ? " onsno-room-selected" : ""),
+			this.$.roomList.createComponent({name: "room" + i, groupId: g.id, className: "snowboe-room" + (g.id == this.selectedId ? " snowboe-room-selected" : ""),
 				onclick: "roomClick", owner: this, components: [
-					{name: "roomName" + i, className: "onsno-room-name", content: g.name, owner: this},
-					{name: "roomInfo" + i, className: "onsno-room-info", content: this.roomInfo[g.id] || "", owner: this}
+					{name: "roomName" + i, className: "snowboe-room-name", content: g.name, owner: this},
+					{name: "roomInfo" + i, className: "snowboe-room-info", content: this.roomInfo[g.id] || "", owner: this}
 				]});
 		}, this);
 		this.$.roomList.render();
 	},
 	roomClick: function(inSender) {
 		this.selectedId = inSender.groupId;
-		localStorage.setItem("onsno.selected", this.selectedId);
+		localStorage.setItem("snowboe.selected", this.selectedId);
 		this.renderRooms();
 		this.renderMembers();
 		this.lastTrackKey = null;
@@ -153,10 +153,10 @@ enyo.kind({
 		this.$.groupVolumeLabel.setContent(g.members.length > 1 ? "Group" : "Volume");
 		if (g.members.length > 1) {
 			g.members.forEach(function(m, i) {
-				this.$.members.createComponent({kind: enyo.HFlexBox, align: "center", className: "onsno-volume-row onsno-member", owner: this, components: [
-					{className: "onsno-volume-label", content: m.name, owner: this},
+				this.$.members.createComponent({kind: enyo.HFlexBox, align: "center", className: "snowboe-volume-row snowboe-member", owner: this, components: [
+					{className: "snowboe-volume-label", content: m.name, owner: this},
 					{name: "memberVolume" + i, kind: "Slider", flex: 1, host: m.host, onChanging: "memberVolumeChanging", onChange: "memberVolumeChange", owner: this},
-					{name: "memberVolumeValue" + i, className: "onsno-volume-value", owner: this}
+					{name: "memberVolumeValue" + i, className: "snowboe-volume-value", owner: this}
 				]});
 			}, this);
 		}

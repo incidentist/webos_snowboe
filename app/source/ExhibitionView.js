@@ -74,7 +74,7 @@ enyo.kind({
 		this.inherited(arguments);
 		this.groups = [];
 		this.screens = [];
-		this.currentId = localStorage.getItem("onsno.exhibitionGroup");
+		this.currentId = localStorage.getItem("snowboe.exhibitionGroup");
 		Household.onDiscovery(enyo.bind(this, function() { if (!Household.connected) { this.refreshTopology(); } }));
 		Household.startDiscovery();
 		this.start();
@@ -128,7 +128,7 @@ enyo.kind({
 		var g = this.groups[this.index];
 		if (g) {
 			this.currentId = g.id;
-			localStorage.setItem("onsno.exhibitionGroup", g.id);
+			localStorage.setItem("snowboe.exhibitionGroup", g.id);
 		}
 		this.renderDots();
 		this.refreshCurrent();

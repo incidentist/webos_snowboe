@@ -5,13 +5,13 @@
 //   1. the speaker that answered last time;
 //   2. Bonjour: webOS's own com.palm.zeroconf service browses _sonos._tcp (Sonos advertises it,
 //      and the TouchPad's firewall lets mDNS in; SSDP replies get dropped by it);
-//   3. every speaker seen before (onsno.knownHosts);
-//   4. an IP typed in the Speakers dialog (onsno.seed), for networks without multicast.
+//   3. every speaker seen before (snowboe.knownHosts);
+//   4. an IP typed in the Speakers dialog (snowboe.seed), for networks without multicast.
 // Any one speaker's ZoneGroupTopology lists every room, so one answer is enough.
 var Household = {
-	getSeed: function() { return localStorage.getItem("onsno.seed") || ""; },
+	getSeed: function() { return localStorage.getItem("snowboe.seed") || ""; },
 	setSeed: function(host) {
-		if (host) { localStorage.setItem("onsno.seed", host); } else { localStorage.removeItem("onsno.seed"); }
+		if (host) { localStorage.setItem("snowboe.seed", host); } else { localStorage.removeItem("snowboe.seed"); }
 	},
 
 	// ---- Bonjour discovery ----
@@ -71,7 +71,7 @@ var Household = {
 	},
 	// Speakers found by Bonjour, in the household we used last (a home rarely has two).
 	discoveredHosts: function() {
-		var hh = localStorage.getItem("onsno.household"), out = [], k, d;
+		var hh = localStorage.getItem("snowboe.household"), out = [], k, d;
 		for (k in Household.discovered) {
 			d = Household.discovered[k];
 			if (!hh || !d.hhid || d.hhid == hh) { out.push(d.host); }
@@ -95,7 +95,7 @@ var Household = {
 		var first = Household.lastHost ? [Household.lastHost] : [], rest = [];
 		var add = function(list, h) { if (h && first.indexOf(h) < 0 && rest.indexOf(h) < 0) { list.push(h); } };
 		Household.discoveredHosts().forEach(function(h) { add(rest, h); });
-		(JSON.parse(localStorage.getItem("onsno.knownHosts") || "[]")).forEach(function(h) { add(rest, h); });
+		(JSON.parse(localStorage.getItem("snowboe.knownHosts") || "[]")).forEach(function(h) { add(rest, h); });
 		add(rest, Household.getSeed());
 		if (!first.length && !rest.length) {
 			Household.restartDiscovery();
@@ -104,14 +104,14 @@ var Household = {
 		var success = function(host, groups) {
 			var known = [];
 			groups.forEach(function(g) { g.members.forEach(function(m) { known.push(m.host); }); });
-			localStorage.setItem("onsno.knownHosts", JSON.stringify(known));
+			localStorage.setItem("snowboe.knownHosts", JSON.stringify(known));
 			Household.lastHost = host;
 			Household.connected = true;
 			Household.failures = 0;
 			// Remember which household this is, for homes where Bonjour sees more than one.
 			for (var k in Household.discovered) {
 				if (Household.discovered[k].host == host && Household.discovered[k].hhid) {
-					localStorage.setItem("onsno.household", Household.discovered[k].hhid);
+					localStorage.setItem("snowboe.household", Household.discovered[k].hhid);
 				}
 			}
 			inCallback(null, groups);
@@ -170,9 +170,9 @@ var Household = {
 
 	// ---- the Sonos app's saved groups ----
 	// They live on the speakers as "areas" in the JSON API at https://<speaker>:1443/api/v1/households/<id>/areas.
-	// That needs TLS 1.2, which only webOS CE's curl has, so onsno's own service (service/) fetches it.
-	// inCallback(err, [{name, rooms: [uuid], readOnly}]); the last answer is kept in onsno.areas.
-	cachedAreas: function() { return JSON.parse(localStorage.getItem("onsno.areas") || "null"); },
+	// That needs TLS 1.2, which only webOS CE's curl has, so snowboe's own service (service/) fetches it.
+	// inCallback(err, [{name, rooms: [uuid], readOnly}]); the last answer is kept in snowboe.areas.
+	cachedAreas: function() { return JSON.parse(localStorage.getItem("snowboe.areas") || "null"); },
 	loadAreas: function(inCallback) {
 		var host = Household.lastHost;
 		if (!host || typeof PalmServiceBridge == "undefined") { return inCallback(new Error("not available")); }
@@ -181,14 +181,14 @@ var Household = {
 			Household.serviceGet(host, "/api/v1/households/" + hh + "/areas", function(err, body) {
 				if (err || !body || !body.areas) { return inCallback(err || new Error("no areas")); }
 				var areas = body.areas.map(function(a) { return {name: a.name, rooms: a.playerIds || [], readOnly: !!a.isReadOnly}; });
-				localStorage.setItem("onsno.areas", JSON.stringify(areas));
+				localStorage.setItem("snowboe.areas", JSON.stringify(areas));
 				inCallback(null, areas);
 			});
 		});
 	},
 	serviceGet: function(host, path, inCallback) {
 		var b = new PalmServiceBridge(), answered = false;
-		var timer = setTimeout(function() { finish(new Error("onsno service timed out")); }, 15000);
+		var timer = setTimeout(function() { finish(new Error("snowboe service timed out")); }, 15000);
 		var finish = function(err, body) {
 			if (answered) { return; }
 			answered = true;
@@ -201,7 +201,7 @@ var Household = {
 			try { r = JSON.parse(json); } catch (e) { return finish(new Error("bad reply")); }
 			finish(r.returnValue ? null : new Error(r.errorText || "failed"), r.body);
 		};
-		b.call("palm://io.github.incidentist.onsno.service/get", JSON.stringify({host: host, path: path}));
+		b.call("palm://com.binkonomics.snowboe.service/get", JSON.stringify({host: host, path: path}));
 	},
 
 	// Chips for RoomPicker: the Sonos app's saved groups, then rooms that are grouped on Sonos right now

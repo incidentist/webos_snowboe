@@ -1,11 +1,11 @@
 {
-	"id": "io.github.incidentist.onsno.service",
-	"description": "onsno helper: reaches the speakers' HTTPS API through webOS CE's curl",
+	"id": "com.binkonomics.snowboe.service",
+	"description": "snowboe helper: reaches the speakers' HTTPS API through webOS CE's curl",
 	"commandTimeout": 20,
 	"activityTimeout": 30,
 	"engine": "node",
 	"services": [{
-		"name": "io.github.incidentist.onsno.service",
+		"name": "com.binkonomics.snowboe.service",
 		"description": "Sonos local API over TLS 1.2",
 		"assistant": "OnsnoService",
 		"commands": [{

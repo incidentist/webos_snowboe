@@ -4,11 +4,11 @@
 # Pass launch params as $1, e.g. ./install.sh '{"room":"Kitchen"}'
 set -e
 cd "$(dirname "$0")"
-IPK=$(ls package/io.github.incidentist.onsno_*.ipk)
+IPK=$(ls package/com.binkonomics.snowboe_*.ipk)
 if [ -z "$USB" ]; then
   exec ../tools/touchpad/tp deploy "$IPK" "${1:-{\}}"
 fi
 JAR=../vvvvvv-port/toolchain/webOS-SDK-Redux/0.5/share/jars/webos-tools.jar
-/opt/homebrew/bin/java -Dpalm.command=palm-launch -jar $JAR --close io.github.incidentist.onsno 2>/dev/null || true
+/opt/homebrew/bin/java -Dpalm.command=palm-launch -jar $JAR --close com.binkonomics.snowboe 2>/dev/null || true
 /opt/homebrew/bin/java -Dpalm.command=palm-install -jar $JAR "$IPK"
-/opt/homebrew/bin/java -Dpalm.command=palm-launch -jar $JAR ${1:+--params "$1"} io.github.incidentist.onsno
+/opt/homebrew/bin/java -Dpalm.command=palm-launch -jar $JAR ${1:+--params "$1"} com.binkonomics.snowboe

@@ -1,31 +1,32 @@
-# onsno
+# snowboe
 
-Sonos controller for the HP TouchPad (webOS CE 3.2.0), Enyo 1 web app `io.github.incidentist.onsno`.
+Sonos controller for the HP TouchPad (webOS CE 3.2.0), Enyo 1 web app `com.binkonomics.snowboe`.
+Formerly onsno (`io.github.incidentist.onsno`, renamed 2026-12-14).
 It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webOS apps have no CORS).
 
 ![Home tab](screenshot-home.png)
 
-- **Home** tab: onsno presets and your Sonos favorites as tiles. Pick rooms under "Play in", tap a tile.
-  If the picked rooms aren't one Sonos group yet, onsno groups them first (like a preset).
+- **Home** tab: snowboe presets and your Sonos favorites as tiles. Pick rooms under "Play in", tap a tile.
+  If the picked rooms aren't one Sonos group yet, snowboe groups them first (like a preset).
 - **Groups** in the room picker: the Sonos app's saved groups (read from the speakers, see below) and rooms
   Sonos has grouped right now (dashed). Without webOS CE's curl the saved groups just don't appear.
   Tapping a group selects all its rooms; unselecting one of those rooms turns the group off and leaves
   the rest selected. The preset editor uses the same picker.
   Albums and playlists replace that room's queue (like the Sonos app's "Play Now"); stations and tracks play directly.
-- **Recently played** (onsno's own list, since Sonos keeps recents in its cloud): favorites and presets started
-  from onsno, plus any radio/line-in/stream onsno sees playing in a room while it's open. Queue playback
+- **Recently played** (snowboe's own list, since Sonos keeps recents in its cloud): favorites and presets started
+  from snowboe, plus any radio/line-in/stream snowboe sees playing in a room while it's open. Queue playback
   started elsewhere isn't recorded (a queue can't be replayed later).
-- **Presets** (onsno's own, saved on the TouchPad): a favorite + the rooms to group (first room leads) + an
+- **Presets** (snowboe's own, saved on the TouchPad): a favorite + the rooms to group (first room leads) + an
   optional volume. Tap "+" to make one, hold a preset to edit or delete it.
 - **System** tab: every room with what's playing, transport, group and per-speaker volume.
 - **Exhibition**: one screen per group (swipe between them) with art, song, station and a Play/Pause button.
   Enable it in Settings > Exhibition (it was enabled on the device with `addDockModeLaunchPoint`).
-  Preview it in a card: `tools/palm launch --params '{"preview":true}' io.github.incidentist.onsno`.
+  Preview it in a card: `tools/palm launch --params '{"preview":true}' com.binkonomics.snowboe`.
 
 Dev: `./package.sh`, then `./install.sh` installs and launches over Wi-Fi (`USB=1 ./install.sh` for novacom).
 `tools/screenshot.sh out.png cw` grabs the screen (cw for portrait). More commands: `../tools/touchpad/tp`, see
 [its README](../tools/touchpad/README.md).
-Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}' io.github.incidentist.onsno`.
+Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}' com.binkonomics.snowboe`.
 
 ## How it works
 
@@ -45,7 +46,7 @@ Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}'
 
 - UPnP on port 1400 is the core for everything (queue, playlists, favorites, playback, volume, like node-sonos
   and SoCo). The TLS service below is only for what UPnP lacks, and each such feature hides when it fails.
-- `service/` (`io.github.incidentist.onsno.service`, node): the Sonos app's saved groups are "areas" in
+- `service/` (`com.binkonomics.snowboe.service`, node): the Sonos app's saved groups are "areas" in
   the speakers' JSON API, `GET https://<speaker>:1443/api/v1/households/<id>/areas` with header
   `X-Sonos-Api-Key: 123e4567-e89b-12d3-a456-426655440000` (no sign-in). The household id is UPnP
   `GetZoneGroupAttributes` `CurrentMuseHouseholdId`. Port 1443 needs TLS 1.2, which WebKit and node

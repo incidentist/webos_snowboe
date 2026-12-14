@@ -2,7 +2,7 @@
 enyo.kind({
 	name: "App",
 	kind: enyo.VFlexBox,
-	className: "onsno",
+	className: "snowboe",
 	components: [
 		{kind: "ApplicationEvents", onUnload: "unload", onWindowRotated: "rotated", onWindowActivated: "activated"},
 		// Wi-Fi coming back (or changing networks) is the moment to look for speakers again.
@@ -12,12 +12,12 @@ enyo.kind({
 			{name: "home", kind: "HomeView"},
 			{name: "system", kind: "SystemView"}
 		]},
-		{kind: "Toolbar", className: "onsno-toolbar", components: [
+		{kind: "Toolbar", className: "snowboe-toolbar", components: [
 			{name: "tabs", kind: "RadioToolButtonGroup", onChange: "tabChange", components: [
 				{caption: "Home", value: "home"},
 				{caption: "System", value: "system"}
 			]},
-			{name: "status", kind: "Control", className: "onsno-status"},
+			{name: "status", kind: "Control", className: "snowboe-status"},
 			{name: "speakersButton", caption: "Speakers", onclick: "openSpeakers"}
 		]},
 		{name: "speakers", kind: "ModalDialog", caption: "Speakers", lazy: false, className: "home-editor", components: [
@@ -40,7 +40,7 @@ enyo.kind({
 		Household.startDiscovery();
 		this.$.connection.call();
 		// Launching with {"room": ...} means "show me that room", which lives on the System tab.
-		var tab = (enyo.windowParams || {}).room ? "system" : (localStorage.getItem("onsno.tab") || "home");
+		var tab = (enyo.windowParams || {}).room ? "system" : (localStorage.getItem("snowboe.tab") || "home");
 		this.$.tabs.setValue(tab);
 		this.$.pane.selectViewByName(tab);
 		this.refreshTopology();
@@ -48,7 +48,7 @@ enyo.kind({
 	},
 	tabChange: function(inSender) {
 		var name = inSender.getValue();
-		localStorage.setItem("onsno.tab", name);
+		localStorage.setItem("snowboe.tab", name);
 		this.$.pane.selectViewByName(name);
 	},
 	viewSelected: function(inSender, inView, inPrevious) {
@@ -93,7 +93,7 @@ enyo.kind({
 		for (k in Household.discovered) { list.push(Household.discovered[k]); }
 		list.sort(function(a, b) { return a.name < b.name ? -1 : 1; });
 		this.$.speakersState.setContent(Household.connected ? "Connected through " + Household.lastHost :
-			"Not connected. onsno keeps looking, and connects as soon as a speaker answers.");
+			"Not connected. snowboe keeps looking, and connects as soon as a speaker answers.");
 		this.$.speakersList.destroyControls();
 		list.forEach(function(d) {
 			this.$.speakersList.createComponent({kind: "Item", layoutKind: "HFlexLayout", owner: this, components: [
