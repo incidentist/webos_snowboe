@@ -89,7 +89,6 @@
 .picker-chip-sub:empty { display: none; }
 .picker-group { border-radius: 8px; padding: 5px 14px; }
 .picker-live { border-style: dashed; }
-.picker-new { border-style: dashed; background: transparent; color: #aaa; border-radius: 8px; padding: 5px 14px; }
 .picker-on { background: #e8e8e8; border-color: #e8e8e8; color: #111; }
 .picker-on .picker-chip-sub { color: #555; }
 .picker-break { display: block; height: 0; }

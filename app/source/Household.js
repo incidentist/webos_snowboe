@@ -162,10 +162,6 @@ var Household = {
 		return out;
 	},
 
-	// onsno's own saved groups, like the Sonos app's (which live in Sonos's cloud, out of reach): [{name, rooms: [uuid]}]
-	savedGroups: function() { return JSON.parse(localStorage.getItem("onsno.groups") || "[]"); },
-	setSavedGroups: function(list) { localStorage.setItem("onsno.groups", JSON.stringify(list)); },
-
 	sameRooms: function(a, b) {
 		if (a.length != b.length) { return false; }
 		for (var i = 0; i < a.length; i++) { if (b.indexOf(a[i]) < 0) { return false; } }
@@ -208,23 +204,19 @@ var Household = {
 		b.call("palm://io.github.incidentist.onsno.service/get", JSON.stringify({host: host, path: path}));
 	},
 
-	// Chips for RoomPicker: the Sonos app's saved groups, onsno's own saved groups,
-	// then rooms that are grouped on Sonos right now (unless a saved group already matches them).
-	pickerGroups: function(groups, saved, areas) {
+	// Chips for RoomPicker: the Sonos app's saved groups, then rooms that are grouped on Sonos right now
+	// (unless a saved group already is exactly those rooms). areas is null when they couldn't be read.
+	pickerGroups: function(groups, areas) {
 		areas = areas || [];
 		var live = groups.filter(function(g) { return g.members.length > 1; }).map(function(g) {
-			return {name: g.members.map(function(m) { return m.name; }).join(" + "), rooms: g.members.map(function(m) { return m.uuid; }), saved: false, sub: "Grouped now"};
+			return {name: g.members.map(function(m) { return m.name; }).join(" + "), rooms: g.members.map(function(m) { return m.uuid; }), live: true, sub: "Grouped now"};
 		});
 		var isLive = function(rooms) { return live.some(function(l) { return Household.sameRooms(l.rooms, rooms); }); };
 		var out = areas.map(function(a) {
-			return {name: a.name, rooms: a.rooms, saved: false, sub: isLive(a.rooms) ? "Grouped now" : a.rooms.length + " rooms"};
+			return {name: a.name, rooms: a.rooms, sub: isLive(a.rooms) ? "Grouped now" : a.rooms.length + " rooms"};
 		});
-		out = out.concat(saved.map(function(s, i) {
-			var now = live.some(function(l) { return Household.sameRooms(l.rooms, s.rooms); });
-			return {name: s.name, rooms: s.rooms, saved: true, index: i, sub: now ? "Grouped now" : s.rooms.length + " rooms"};
-		}));
 		live.forEach(function(l) {
-			if (!saved.concat(areas).some(function(s) { return Household.sameRooms(l.rooms, s.rooms); })) { out.push(l); }
+			if (!areas.some(function(a) { return Household.sameRooms(l.rooms, a.rooms); })) { out.push(l); }
 		});
 		return out;
 	}

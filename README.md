@@ -7,10 +7,10 @@ It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webO
 
 - **Home** tab: onsno presets and your Sonos favorites as tiles. Pick rooms under "Play in", tap a tile.
   If the picked rooms aren't one Sonos group yet, onsno groups them first (like a preset).
-- **Groups** in the room picker: the Sonos app's saved groups (read from the speakers, see below), rooms
-  Sonos has grouped right now (dashed), and, only where the speakers' API can't be reached, onsno's own
-  saved groups ("+ Group"; hold one to edit). Tapping a group selects all its rooms; unselecting one of
-  those rooms turns the group off and leaves the rest selected. The preset editor uses the same picker.
+- **Groups** in the room picker: the Sonos app's saved groups (read from the speakers, see below) and rooms
+  Sonos has grouped right now (dashed). Without webOS CE's curl the saved groups just don't appear.
+  Tapping a group selects all its rooms; unselecting one of those rooms turns the group off and leaves
+  the rest selected. The preset editor uses the same picker.
   Albums and playlists replace that room's queue (like the Sonos app's "Play Now"); stations and tracks play directly.
 - **Recently played** (onsno's own list, since Sonos keeps recents in its cloud): favorites and presets started
   from onsno, plus any radio/line-in/stream onsno sees playing in a room while it's open. Queue playback
@@ -43,6 +43,8 @@ Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}'
 - `BaseApp.js` is a headless root (`noWindow`) that opens `appview.html` (App: Home/System tabs) or
   `exhibitionview.html` (dock), same pattern as ../nowplaying.
 
+- UPnP on port 1400 is the core for everything (queue, playlists, favorites, playback, volume, like node-sonos
+  and SoCo). The TLS service below is only for what UPnP lacks, and each such feature hides when it fails.
 - `service/` (`io.github.incidentist.onsno.service`, node): the Sonos app's saved groups are "areas" in
   the speakers' JSON API, `GET https://<speaker>:1443/api/v1/households/<id>/areas` with header
   `X-Sonos-Api-Key: 123e4567-e89b-12d3-a456-426655440000` (no sign-in). The household id is UPnP

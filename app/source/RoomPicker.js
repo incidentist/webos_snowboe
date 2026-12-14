@@ -9,12 +9,7 @@ enyo.kind({
 	kind: enyo.Control,
 	className: "picker",
 	events: {
-		onChange: "",     // (inSender, selectedUuids)
-		onGroupHold: "",  // (inSender, group) on a saved group
-		onNewGroup: ""    // the "+ Group" chip
-	},
-	published: {
-		showNewGroup: false
+		onChange: ""      // (inSender, selectedUuids)
 	},
 	create: function() {
 		this.inherited(arguments);
@@ -22,7 +17,7 @@ enyo.kind({
 		this.groups = [];
 		this.selected = [];
 	},
-	// players: [{uuid, name}]; groups: [{name, rooms: [uuid], saved: bool, sub: string}]
+	// players: [{uuid, name}]; groups: [{name, rooms: [uuid], live: bool, sub: string}]
 	setup: function(players, groups) {
 		this.players = players;
 		var known = {};
@@ -52,19 +47,13 @@ enyo.kind({
 	renderChips: function() {
 		this.destroyControls();
 		this.groups.forEach(function(g, i) {
-			this.createComponent({className: "picker-chip picker-group" + (this.groupOn(g) ? " picker-on" : "") + (g.saved ? "" : " picker-live"),
-				groupIndex: i, owner: this, onclick: "chipClick", onmousehold: "chipHold", components: [
+			this.createComponent({className: "picker-chip picker-group" + (this.groupOn(g) ? " picker-on" : "") + (g.live ? " picker-live" : ""),
+				groupIndex: i, owner: this, onclick: "chipClick", components: [
 					{className: "picker-chip-name", content: g.name, owner: this},
 					{className: "picker-chip-sub", content: g.sub || "", owner: this}
 				]});
 		}, this);
-		if (this.showNewGroup) {
-			this.createComponent({className: "picker-chip picker-new", owner: this, onclick: "newGroupClick", components: [
-				{className: "picker-chip-name", content: "+ Group", owner: this},
-				{className: "picker-chip-sub", content: "Save rooms", owner: this}
-			]});
-		}
-		if (this.groups.length || this.showNewGroup) {
+		if (this.groups.length) {
 			this.createComponent({className: "picker-break", owner: this});
 		}
 		this.players.forEach(function(p) {
@@ -76,8 +65,6 @@ enyo.kind({
 		this.render();
 	},
 	chipClick: function(inSender) {
-		// A hold also ends in a click; ignore that one.
-		if (new Date().getTime() - (this.heldAt || 0) < 1500) { this.heldAt = 0; return; }
 		if (inSender.uuid) {
 			var at = this.selected.indexOf(inSender.uuid);
 			if (at >= 0) { this.selected.splice(at, 1); } else { this.selected.push(inSender.uuid); }
@@ -91,14 +78,5 @@ enyo.kind({
 		}
 		this.renderChips();
 		this.doChange(this.getSelected());
-	},
-	chipHold: function(inSender) {
-		var g = this.groups[inSender.groupIndex];
-		if (!g || !g.saved) { return; }
-		this.heldAt = new Date().getTime();
-		this.doGroupHold(g);
-	},
-	newGroupClick: function() {
-		this.doNewGroup();
 	}
 });

@@ -7,7 +7,7 @@ enyo.kind({
 	components: [
 		{className: "home-target-row", components: [
 			{className: "home-label", content: "Play in"},
-			{name: "targets", kind: "RoomPicker", showNewGroup: true, onChange: "targetsChanged", onGroupHold: "editGroup", onNewGroup: "newGroup"}
+			{name: "targets", kind: "RoomPicker", onChange: "targetsChanged"}
 		]},
 		{kind: "Scroller", flex: 1, components: [
 			{name: "recentsHeading", className: "onsno-heading", content: "Recently played"},
@@ -41,19 +41,6 @@ enyo.kind({
 				{kind: "Button", caption: "Cancel", flex: 1, onclick: "closeEditor"},
 				{kind: "Button", caption: "Save", flex: 1, className: "enyo-button-affirmative", onclick: "savePreset"}
 			]}
-		]},
-		{name: "groupEditor", kind: "ModalDialog", caption: "Group", lazy: false, className: "home-editor", components: [
-			{kind: "RowGroup", caption: "Name", components: [
-				{name: "groupName", kind: "Input", hint: "Downstairs"}
-			]},
-			{kind: "RowGroup", caption: "Rooms", components: [
-				{name: "groupRooms", kind: "RoomPicker", className: "picker picker-dialog"}
-			]},
-			{kind: enyo.HFlexBox, components: [
-				{name: "groupDelete", kind: "Button", caption: "Delete", className: "enyo-button-negative", onclick: "deleteGroup"},
-				{kind: "Button", caption: "Cancel", flex: 1, onclick: "closeGroupEditor"},
-				{kind: "Button", caption: "Save", flex: 1, className: "enyo-button-affirmative", onclick: "saveGroup"}
-			]}
 		]}
 	],
 
@@ -65,7 +52,6 @@ enyo.kind({
 		// The rooms to play in. Older versions saved a single room as onsno.homeTarget.
 		var old = localStorage.getItem("onsno.homeTarget");
 		this.targetUuids = JSON.parse(localStorage.getItem("onsno.homeTargets") || (old ? JSON.stringify([old]) : "[]"));
-		this.savedGroups = Household.savedGroups();
 		this.areas = Household.cachedAreas();
 		Recents.onChange = enyo.bind(this, "renderRecents");
 		this.renderRecents();
@@ -96,9 +82,7 @@ enyo.kind({
 	renderTargets: function() {
 		var players = Household.allPlayers(this.groups);
 		this.$.targets.setSelected(this.targetUuids);
-		// With the Sonos app's saved groups available, onsno's own "+ Group" is only clutter.
-		this.$.targets.setShowNewGroup(!this.areas || this.savedGroups.length > 0);
-		this.$.targets.setup(players, Household.pickerGroups(this.groups, this.savedGroups, this.areas));
+		this.$.targets.setup(players, Household.pickerGroups(this.groups, this.areas));
 		this.targetUuids = this.$.targets.getSelected();
 	},
 	// The Sonos app's saved groups. setGroups runs on every topology refresh (15 s), so a failed or lost
@@ -134,48 +118,11 @@ enyo.kind({
 		return null;
 	},
 	targetLabel: function(players) {
-		var uuids = players.map(function(p) { return p.uuid; }), named = (this.areas || []).concat(this.savedGroups);
+		var uuids = players.map(function(p) { return p.uuid; }), named = this.areas || [];
 		for (var i = 0; i < named.length; i++) {
 			if (Household.sameRooms(uuids, named[i].rooms)) { return named[i].name; }
 		}
 		return players.map(function(p) { return p.name; }).join(" + ");
-	},
-
-	// ---- saved groups ----
-	newGroup: function() {
-		this.openGroupEditor(-1);
-	},
-	editGroup: function(inSender, g) {
-		this.openGroupEditor(g.index);
-	},
-	openGroupEditor: function(index) {
-		this.editingGroup = index;
-		var g = index >= 0 ? this.savedGroups[index] : {name: "", rooms: this.targetUuids};
-		this.$.groupEditor.openAtCenter();
-		this.$.groupName.setValue(g.name);
-		this.$.groupRooms.setSelected(g.rooms);
-		this.$.groupRooms.setup(Household.allPlayers(this.groups), []);
-		this.$.groupDelete.setShowing(index >= 0);
-	},
-	closeGroupEditor: function() {
-		this.$.groupEditor.close();
-	},
-	saveGroup: function() {
-		var rooms = this.$.groupRooms.getSelected();
-		if (rooms.length < 2) { return this.setStatus("Pick two or more rooms for a group"); }
-		var g = {name: this.$.groupName.getValue() || "Group", rooms: rooms};
-		if (this.editingGroup >= 0) { this.savedGroups[this.editingGroup] = g; } else { this.savedGroups.push(g); }
-		this.saveGroups();
-	},
-	deleteGroup: function() {
-		this.savedGroups.splice(this.editingGroup, 1);
-		this.saveGroups();
-	},
-	saveGroups: function() {
-		Household.setSavedGroups(this.savedGroups);
-		this.closeGroupEditor();
-		this.renderTargets();
-		this.renderPresetGroups();
 	},
 
 	// ---- favorites ----
@@ -334,7 +281,7 @@ enyo.kind({
 		this.$.presetDelete.setShowing(index >= 0);
 	},
 	renderPresetGroups: function() {
-		this.$.presetRooms.setup(Household.allPlayers(this.groups), Household.pickerGroups(this.groups, this.savedGroups, this.areas));
+		this.$.presetRooms.setup(Household.allPlayers(this.groups), Household.pickerGroups(this.groups, this.areas));
 	},
 	presetVolumeToggled: function() {
 		var on = this.$.presetSetVolume.getChecked();
