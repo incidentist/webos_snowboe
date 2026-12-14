@@ -256,6 +256,19 @@ var Sonos = {
 	// ---- Favorites ("My Sonos") ----
 
 	// inCallback(err, [{title, uri, meta, art, upnpClass, isContainer, isRadio}])
+	// What kind of thing an item is, for placeholder art: playlist, album, track, radio, linein, tv or generic.
+	// item: a favorite or recent ({uri, upnpClass?, isRadio?, isContainer?}).
+	artKind: function(item) {
+		var cls = item.upnpClass || "", uri = item.uri || "";
+		if (/^x-sonos-htastream:/.test(uri)) { return "tv"; }
+		if (cls.indexOf("linein") >= 0 || /^x-rincon-stream:/.test(uri)) { return "linein"; }
+		if (item.isRadio || cls.indexOf("audioBroadcast") >= 0 || /^x-(rincon-mp3radio|sonosapi-stream|sonosapi-radio):/.test(uri)) { return "radio"; }
+		if (cls.indexOf("playlistContainer") >= 0 || /^x-rincon-playlist:/.test(uri)) { return "playlist"; }
+		if (cls.indexOf("album") >= 0) { return "album"; }
+		if (cls.indexOf("musicTrack") >= 0) { return "track"; }
+		if (item.isContainer) { return "playlist"; }
+		return "generic";
+	},
 	getFavorites: function(host, inCallback) {
 		Sonos.call(host, "ContentDirectory", "Browse", {ObjectID: "FV:2", BrowseFlag: "BrowseDirectChildren",
 			Filter: "*", StartingIndex: 0, RequestedCount: 200, SortCriteria: ""}, function(err, res) {

@@ -146,16 +146,22 @@ enyo.kind({
 	renderFavorites: function() {
 		this.$.favorites.destroyControls();
 		this.favorites.forEach(function(f, i) {
-			this.$.favorites.createComponent(this.tile(f.title, f.art, f.isRadio ? "Radio" : "", {favIndex: i, onclick: "favoriteClick"}));
+			this.$.favorites.createComponent(this.tile(f.title, this.artFor(f), f.isRadio ? "Radio" : "", {favIndex: i, onclick: "favoriteClick"}));
 		}, this);
 		if (!this.favorites.length) {
 			this.$.favorites.createComponent({className: "home-empty", content: "No favorites in My Sonos yet."});
 		}
 		this.$.favorites.render();
 	},
+	// A tile's art as a CSS background: the item's art over a placeholder for its kind, so the placeholder
+	// shows when there's no art or the art URL doesn't load.
+	artFor: function(item, fallbackArt) {
+		var layers = [item.art || fallbackArt, "images/kinds/" + Sonos.artKind(item) + ".png"].filter(function(u) { return u; });
+		return "background-image: " + layers.map(function(u) { return "url('" + String(u).replace(/'/g, "%27").replace(/"/g, "%22") + "')"; }).join(", ") + ";";
+	},
 	tile: function(title, art, sub, extra) {
 		var t = {className: "home-tile", owner: this, components: [
-			{kind: "Image", className: "home-tile-art", src: art || "images/blank.png"},
+			{className: "home-tile-art", style: art},
 			{className: "home-tile-title", content: title},
 			{className: "home-tile-sub", content: sub || ""}
 		]};
@@ -199,7 +205,7 @@ enyo.kind({
 		this.recents.forEach(function(r, i) {
 			// Favorites have better art than what the speaker reports for a stream.
 			var fav = this.favoriteByUri(r.uri);
-			this.$.recents.createComponent(this.tile(r.title, r.art || (fav && fav.art), this.ago(r.at), {recentIndex: i, onclick: "recentClick"}));
+			this.$.recents.createComponent(this.tile(r.title, this.artFor(fav || r, r.art), this.ago(r.at), {recentIndex: i, onclick: "recentClick"}));
 		}, this);
 		if (!this.recents.length) {
 			this.$.recents.createComponent({className: "home-empty", content: "Things you play show up here."});
@@ -236,7 +242,7 @@ enyo.kind({
 		this.presets.forEach(function(p, i) {
 			var fav = this.favoriteByUri(p.favoriteUri);
 			var rooms = p.rooms.map(function(uuid) { var pl = this.playerByUuid(uuid); return pl ? pl.name : "?"; }, this).join(", ");
-			this.$.presets.createComponent(this.tile(p.name, fav && fav.art, rooms, {presetIndex: i, onclick: "presetClick", onmousehold: "presetHold"}));
+			this.$.presets.createComponent(this.tile(p.name, fav ? this.artFor(fav) : this.artFor({}), rooms, {presetIndex: i, onclick: "presetClick", onmousehold: "presetHold"}));
 		}, this);
 		this.$.presets.createComponent({className: "home-tile home-tile-new", owner: this, onclick: "newPreset", components: [
 			{className: "home-tile-plus", content: "+"},
