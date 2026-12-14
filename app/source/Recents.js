@@ -6,14 +6,22 @@ var Recents = {
 	max: 20,
 	lastCheck: {},
 
+	// The same station can come back with a different URI (Sonos changes its flags= part), so one entry per title.
+	key: function(r) { return (r.title || "").toLowerCase(); },
 	list: function() {
-		return JSON.parse(localStorage.getItem("onsno.recents") || "[]");
+		var seen = {};
+		return JSON.parse(localStorage.getItem("onsno.recents") || "[]").filter(function(r) {
+			var k = Recents.key(r);
+			if (seen[k]) { return false; }
+			seen[k] = true;
+			return true;
+		});
 	},
 
 	// item: {title, uri, meta, art, isContainer, isRadio}
 	add: function(item) {
 		if (!item.uri || !item.title) { return; }
-		var list = Recents.list().filter(function(r) { return r.uri != item.uri; });
+		var list = Recents.list().filter(function(r) { return r.uri != item.uri && Recents.key(r) != Recents.key(item); });
 		list.unshift({title: item.title, uri: item.uri, meta: item.meta || "", art: item.art || "",
 			isContainer: !!item.isContainer, isRadio: !!item.isRadio, at: new Date().getTime()});
 		localStorage.setItem("onsno.recents", JSON.stringify(list.slice(0, Recents.max)));
@@ -28,9 +36,11 @@ var Recents = {
 		Sonos.getMedia(host, function(err, media) {
 			// x-rincon-queue: is a queue; x-rincon: means this room is following another one.
 			if (err || !media.uri || /^x-rincon(-queue)?:/.test(media.uri) || !media.title) { return; }
+			// A TV or line-in source reports the speaker's id as its title.
+			var title = /^RINCON_/.test(media.title) ? (/^x-sonos-htastream:/.test(media.uri) ? "TV" : "Line-in") : media.title;
 			var list = Recents.list();
-			if (list.length && list[0].uri == media.uri) { return; }
-			Recents.add({title: media.title, uri: media.uri, meta: media.meta, art: media.art, isRadio: media.isBroadcast});
+			if (list.length && (list[0].uri == media.uri || Recents.key(list[0]) == title.toLowerCase())) { return; }
+			Recents.add({title: title, uri: media.uri, meta: media.meta, art: media.art, isRadio: media.isBroadcast});
 		});
 	}
 };

@@ -17,7 +17,6 @@ enyo.kind({
 				{caption: "Home", value: "home"},
 				{caption: "System", value: "system"}
 			]},
-			{kind: "Control", flex: 1},
 			{name: "status", kind: "Control", className: "onsno-status"},
 			{name: "speakersButton", caption: "Speakers", onclick: "openSpeakers"}
 		]},
@@ -56,7 +55,12 @@ enyo.kind({
 		if (inPrevious && inPrevious.stop) { inPrevious.stop(); }
 		if (inView && inView.start) { inView.start(); }
 	},
-	setStatus: function(s) { this.$.status.setContent(s); },
+	// Messages fade after 10 s; connection problems are re-reported by the next refresh anyway.
+	setStatus: function(s) {
+		this.$.status.setContent(s);
+		clearTimeout(this.statusTimer);
+		if (s) { this.statusTimer = setTimeout(enyo.bind(this, function() { this.$.status.setContent(""); }), 10000); }
+	},
 	// ---- staying connected ----
 	discoveryChanged: function() {
 		// A speaker turning up while we're cut off: try it now rather than at the next tick.
@@ -101,6 +105,8 @@ enyo.kind({
 			this.$.speakersList.createComponent({kind: "Item", content: "None yet. Speakers show up here as they answer.", className: "speakers-none", owner: this});
 		}
 		this.$.speakersList.render();
+		// The list grows as speakers answer; center the dialog on its new size.
+		this.$.speakers.applyBoundsInfo();
 	},
 	searchAgain: function() {
 		Household.discovered = {};

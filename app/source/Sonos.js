@@ -69,7 +69,9 @@ var Sonos = {
 			if (xhr.readyState != 4) { return; }
 			if (xhr.status != 200) {
 				var code = xhr.responseText && xhr.responseText.match(/<errorCode>(\d+)<\/errorCode>/);
-				finish(new Error(action + " failed: HTTP " + xhr.status + (code ? " UPnP " + code[1] : "")));
+				var e = new Error(action + " failed: HTTP " + xhr.status + (code ? " UPnP " + code[1] : ""));
+				e.noAnswer = xhr.status == 0;   // the connection dropped; the speaker may still have done it
+				finish(e);
 				return;
 			}
 			var doc = Sonos.parseXml(xhr.responseText);
@@ -276,6 +278,22 @@ var Sonos = {
 
 	// Start a favorite on a group coordinator. Albums and playlists replace the queue (like the Sonos
 	// app's "Play Now"); stations, single tracks and line-in are set as the transport URI directly.
+	// SetAVTransportURI, but when the speaker drops the connection without answering (seen as "HTTP 0" while
+	// it regroups or tunes a station), check whether it took the URI anyway before calling it a failure,
+	// and try once more if it didn't.
+	setUri: function(host, uri, meta, inCallback, retried) {
+		Sonos.call(host, "AVTransport", "SetAVTransportURI", {InstanceID: 0, CurrentURI: uri, CurrentURIMetaData: meta}, function(err) {
+			if (!err || !err.noAnswer) { return inCallback(err); }
+			setTimeout(function() {
+				Sonos.getMedia(host, function(err2, media) {
+					var base = function(u) { return (u || "").split("?")[0]; };
+					if (!err2 && base(media.uri) == base(uri)) { return inCallback(null); }
+					if (retried) { return inCallback(err); }
+					Sonos.setUri(host, uri, meta, inCallback, true);
+				});
+			}, 1000);
+		});
+	},
 	playFavorite: function(coordinator, fav, inCallback) {
 		var host = coordinator.host, cb = inCallback || function() {};
 		var play = function(err) {
@@ -283,7 +301,7 @@ var Sonos = {
 			Sonos.play(host, cb);
 		};
 		if (!fav.isContainer) {
-			Sonos.call(host, "AVTransport", "SetAVTransportURI", {InstanceID: 0, CurrentURI: fav.uri, CurrentURIMetaData: fav.meta}, play);
+			Sonos.setUri(host, fav.uri, fav.meta, play);
 			return;
 		}
 		Sonos.call(host, "AVTransport", "RemoveAllTracksFromQueue", {InstanceID: 0}, function(err) {
@@ -291,8 +309,7 @@ var Sonos = {
 			Sonos.call(host, "AVTransport", "AddURIToQueue", {InstanceID: 0, EnqueuedURI: fav.uri, EnqueuedURIMetaData: fav.meta,
 				DesiredFirstTrackNumberEnqueued: 0, EnqueueAsNext: 0}, function(err) {
 				if (err) { return cb(err); }
-				Sonos.call(host, "AVTransport", "SetAVTransportURI", {InstanceID: 0,
-					CurrentURI: "x-rincon-queue:" + coordinator.uuid + "#0", CurrentURIMetaData: ""}, play);
+				Sonos.setUri(host, "x-rincon-queue:" + coordinator.uuid + "#0", "", play);
 			});
 		});
 	},
@@ -301,8 +318,7 @@ var Sonos = {
 
 	// Make player follow the coordinator (join its group).
 	joinGroup: function(player, coordinator, cb) {
-		Sonos.call(player.host, "AVTransport", "SetAVTransportURI", {InstanceID: 0,
-			CurrentURI: "x-rincon:" + coordinator.uuid, CurrentURIMetaData: ""}, cb || function() {});
+		Sonos.setUri(player.host, "x-rincon:" + coordinator.uuid, "", cb || function() {});
 	},
 	// Take player out of whatever group it is in.
 	leaveGroup: function(player, cb) {

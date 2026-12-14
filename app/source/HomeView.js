@@ -279,6 +279,7 @@ enyo.kind({
 		this.$.presetVolume.setPosition(p.volume === null || p.volume === undefined ? 25 : p.volume);
 		this.presetVolumeToggled();
 		this.$.presetDelete.setShowing(index >= 0);
+		this.$.editor.applyBoundsInfo();   // center on the filled-in size
 	},
 	renderPresetGroups: function() {
 		this.$.presetRooms.setup(Household.allPlayers(this.groups), Household.pickerGroups(this.groups, this.areas));

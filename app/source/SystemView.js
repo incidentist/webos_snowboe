@@ -27,9 +27,9 @@ enyo.kind({
 					]},
 					// Under the art and song info rather than beside the art, so the buttons always have the pane's full width.
 					{kind: enyo.HFlexBox, pack: "center", className: "onsno-transport", components: [
-						{kind: "Button", caption: "Prev", className: "onsno-btn", onclick: "previousClick"},
+						{name: "prev", kind: "Button", caption: "Prev", className: "onsno-btn", onclick: "previousClick"},
 						{name: "playPause", kind: "Button", caption: "Play", className: "onsno-btn onsno-play", onclick: "playPauseClick"},
-						{kind: "Button", caption: "Next", className: "onsno-btn", onclick: "nextClick"}
+						{name: "next", kind: "Button", caption: "Next", className: "onsno-btn", onclick: "nextClick"}
 					]},
 					{kind: enyo.HFlexBox, align: "center", className: "onsno-volume-row", components: [
 						{name: "groupVolumeLabel", className: "onsno-volume-label", content: "Volume"},
@@ -202,6 +202,9 @@ enyo.kind({
 			this.$.album.setContent(track.album);
 			this.$.art.setSrc(track.art || "images/blank.png");
 		}
+		// A station has no previous or next track.
+		this.$.prev.setShowing(!track.isRadio);
+		this.$.next.setShowing(!track.isRadio);
 		var pos = this.seconds(track.position), dur = this.seconds(track.duration);
 		this.$.progress.setShowing(dur > 0);
 		this.$.progress.setPosition(dur > 0 ? Math.min(100, 100 * pos / dur) : 0);
