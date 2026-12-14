@@ -31,13 +31,13 @@ enyo.kind({
 		this.addRemoveClass("ex-paused", !playing);
 	},
 	setTrack: function(t) {
-		var key = [t.title, t.artist, t.album, t.art].join("|");
+		var key = [t.title, t.artist, t.album, Sonos.nowPlayingArt(t)].join("|");
 		if (key == this.lastKey) { return; }
 		this.lastKey = key;
 		this.$.title.setContent(t.title || "Nothing playing");
 		this.$.artist.setContent(t.artist || "");
 		this.$.album.setContent(t.album || "");
-		this.$.art.setSrc(t.art || "images/blank.png");
+		this.$.art.setSrc(Sonos.nowPlayingArt(t) || "images/blank.png");
 		this.fit();
 	},
 	// Shrink the title until it fits in three lines.

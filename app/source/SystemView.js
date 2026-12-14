@@ -194,13 +194,13 @@ enyo.kind({
 		}
 	},
 	showTrack: function(track) {
-		var key = [track.uri, track.title, track.artist, track.album, track.art].join("|");
+		var key = [track.uri, track.title, track.artist, track.album, Sonos.nowPlayingArt(track)].join("|");
 		if (key != this.lastTrackKey) {
 			this.lastTrackKey = key;
 			this.$.title.setContent(track.title || (track.uri ? "Unknown track" : "Nothing playing"));
 			this.$.artist.setContent(track.artist);
 			this.$.album.setContent(track.album);
-			this.$.art.setSrc(track.art || "images/blank.png");
+			this.$.art.setSrc(Sonos.nowPlayingArt(track) || "images/blank.png");
 		}
 		// A station has no previous or next track.
 		this.$.prev.setShowing(!track.isRadio);

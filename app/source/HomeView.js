@@ -170,7 +170,7 @@ enyo.kind({
 	// A tile's art as a CSS background: the item's art over a placeholder for its kind, so the placeholder
 	// shows when there's no art or the art URL doesn't load.
 	artFor: function(item, fallbackArt) {
-		var custom = item.uri && HomeView.icons()[item.uri];
+		var custom = Sonos.iconFor(item.uri);
 		var layers = [custom, item.art || fallbackArt, "images/kinds/" + Sonos.artKind(item) + ".png"].filter(function(u) { return u; });
 		return "background-image: " + layers.map(function(u) { return "url('" + String(u).replace(/'/g, "%27").replace(/"/g, "%22") + "')"; }).join(", ") + ";";
 	},
@@ -200,7 +200,7 @@ enyo.kind({
 		var f = this.favorites[inSender.favIndex];
 		this.heldFavorite = true;
 		this.iconFavorite = f;
-		if (HomeView.icons()[f.uri]) {
+		if (Sonos.iconFor(f.uri)) {
 			this.$.iconRemover.openAtCenter();
 			this.$.iconRemoverText.setContent("Remove the icon you picked for " + f.title + "?");
 			this.$.iconRemover.applyBoundsInfo();
@@ -387,12 +387,6 @@ enyo.kind({
 	}
 });
 
-// Custom favorite icons, by favorite URI: {uri: image URL}.
-HomeView.icons = function() {
-	try { return JSON.parse(localStorage.getItem("snowboe.favIcons") || "{}"); } catch (e) { return {}; }
-};
-HomeView.setIcon = function(uri, url) {
-	var icons = HomeView.icons();
-	if (url) { icons[uri] = url; } else { delete icons[uri]; }
-	localStorage.setItem("snowboe.favIcons", JSON.stringify(icons));
-};
+// Custom favorite icons live in Sonos.icons (shared with the System and Exhibition views).
+HomeView.icons = function() { return Sonos.icons(); };
+HomeView.setIcon = function(uri, url) { Sonos.setIcon(uri, url); };

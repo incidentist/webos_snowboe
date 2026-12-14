@@ -194,12 +194,43 @@ var Sonos = {
 				np.uri = track.uri;
 				np.isRadio = true;
 				np.station = media.title || track.title;
+				np.mediaUri = media.uri;
 				np.art = track.art || media.art;
 				// Between songs (or when stopped) there's no song info, so the station becomes the title.
 				if (!np.title) { np.title = np.station; } else { np.album = np.album || np.station; }
 				inCallback(null, np);
 			});
 		});
+	},
+
+	// Custom favorite icons picked in snowboe, by favorite URI: {uri: image URL}.
+	icons: function() {
+		try { return JSON.parse(localStorage.getItem("snowboe.favIcons") || "{}"); } catch (e) { return {}; }
+	},
+	setIcon: function(uri, url) {
+		var icons = Sonos.icons();
+		if (url) { icons[uri] = url; } else { delete icons[uri]; }
+		localStorage.setItem("snowboe.favIcons", JSON.stringify(icons));
+	},
+	// A URI without the flags= and sn= parameters, which Sonos changes between a favorite and what's playing.
+	uriKey: function(uri) {
+		return String(uri || "").replace(/([?&])(flags|sn)=[^&]*/g, "$1").replace(/[?&]+$/, "").replace(/&&+/g, "&").replace(/\?&/, "?");
+	},
+	// The custom icon for a URI, or "".
+	iconFor: function(uri) {
+		if (!uri) { return ""; }
+		var icons = Sonos.icons(), key = Sonos.uriKey(uri);
+		for (var u in icons) { if (Sonos.uriKey(u) == key) { return icons[u]; } }
+		return "";
+	},
+	// The art to show for what's playing: a custom icon for the favorite that's playing, else Sonos's
+	// art, else the placeholder for its kind (radio, line-in, TV...). Empty when nothing is playing.
+	nowPlayingArt: function(np) {
+		var custom = Sonos.iconFor(np.mediaUri) || Sonos.iconFor(np.uri);
+		if (custom) { return custom; }
+		if (np.art) { return np.art; }
+		if (!np.uri) { return ""; }
+		return "images/kinds/" + Sonos.artKind({uri: np.mediaUri || np.uri, isRadio: np.isRadio}) + ".png";
 	},
 
 	// streamContent is usually "Artist - Title", sometimes "TYPE=SNG|TITLE t|ARTIST a|ALBUM b",
