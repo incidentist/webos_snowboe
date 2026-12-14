@@ -1,6 +1,6 @@
 {
 	"id": "com.binkonomics.snowboe",
-	"version": "0.8.2",
+	"version": "0.8.3",
 	"vendor": "Binkonomics",
 	"type": "web",
 	"main": "index.html",

@@ -37,7 +37,7 @@ Launch on a room's System view: `tools/palm launch --params '{"room":"Kitchen"}'
   and `resolve`, `_sonos._tcp`) gives each speaker's IP and household id; SSDP doesn't work because the
   TouchPad's firewall drops the replies, while mDNS (5353) is let in. Rooms come from whichever speaker
   answers first: the last good one, then every Bonjour-found and previously seen speaker at once, then an IP typed
-  in the Speakers dialog (for networks without multicast). Loads are re-tried every 15 s, at once when a
+  in the Speakers dialog (app menu, top-left corner; for networks without multicast). Loads are re-tried every 15 s, at once when a
   speaker appears or Wi-Fi comes back (connectionmanager `getstatus`), and when the card is brought forward.
   Same layering as Home Assistant and SoCo (live discovery + cache + manual host). Shared by the card and
   the Exhibition window (same localStorage).

@@ -17,8 +17,11 @@ enyo.kind({
 				{caption: "Home", value: "home"},
 				{caption: "System", value: "system"}
 			]},
-			{name: "status", kind: "Control", className: "snowboe-status"},
-			{name: "speakersButton", caption: "Speakers", onclick: "openSpeakers"}
+			{name: "status", kind: "Control", className: "snowboe-status"}
+		]},
+		// The app menu (tap the app name in the top-left corner).
+		{kind: "AppMenu", components: [
+			{caption: "Speakers", onclick: "openSpeakers"}
 		]},
 		{name: "speakers", kind: "ModalDialog", caption: "Speakers", lazy: false, className: "home-editor", components: [
 			{name: "speakersState", className: "speakers-state"},
