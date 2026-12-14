@@ -19,6 +19,15 @@ enyo.kind({
 				{className: "home-empty", content: "Loading favorites…"}
 			]}
 		]},
+		// Custom icons for favorites: pick an image from the TouchPad's files (USB storage).
+		{name: "iconPicker", kind: "FilePicker", fileType: "image", previewLabel: "Icon", onPickFile: "iconPicked"},
+		{name: "iconRemover", kind: "ModalDialog", caption: "Custom icon", className: "home-editor", components: [
+			{name: "iconRemoverText", className: "home-dialog-text"},
+			{kind: enyo.HFlexBox, components: [
+				{kind: "Button", caption: "Cancel", flex: 1, onclick: "closeIconRemover"},
+				{kind: "Button", caption: "Remove", flex: 1, className: "enyo-button-negative", onclick: "removeIcon"}
+			]}
+		]},
 		{name: "editor", kind: "ModalDialog", caption: "Preset", lazy: false, className: "home-editor", components: [
 			{kind: "RowGroup", caption: "Name", components: [
 				{name: "presetName", kind: "Input", hint: "Morning radio"}
@@ -146,7 +155,8 @@ enyo.kind({
 	renderFavorites: function() {
 		this.$.favorites.destroyControls();
 		this.favorites.forEach(function(f, i) {
-			this.$.favorites.createComponent(this.tile(f.title, this.artFor(f), f.isRadio ? "Radio" : "", {favIndex: i, onclick: "favoriteClick"}));
+			this.$.favorites.createComponent(this.tile(f.title, this.artFor(f), f.isRadio ? "Radio" : "", {favIndex: i, onclick: "favoriteClick", onmousehold: "favoriteHold"}));
+			this.checkArt(f);
 		}, this);
 		if (!this.favorites.length) {
 			this.$.favorites.createComponent({className: "home-empty", content: "No favorites in My Sonos yet."});
@@ -156,7 +166,8 @@ enyo.kind({
 	// A tile's art as a CSS background: the item's art over a placeholder for its kind, so the placeholder
 	// shows when there's no art or the art URL doesn't load.
 	artFor: function(item, fallbackArt) {
-		var layers = [item.art || fallbackArt, "images/kinds/" + Sonos.artKind(item) + ".png"].filter(function(u) { return u; });
+		var custom = item.uri && HomeView.icons()[item.uri];
+		var layers = [custom, item.art || fallbackArt, "images/kinds/" + Sonos.artKind(item) + ".png"].filter(function(u) { return u; });
 		return "background-image: " + layers.map(function(u) { return "url('" + String(u).replace(/'/g, "%27").replace(/"/g, "%22") + "')"; }).join(", ") + ";";
 	},
 	tile: function(title, art, sub, extra) {
@@ -169,7 +180,51 @@ enyo.kind({
 		return t;
 	},
 	favoriteClick: function(inSender) {
+		if (this.heldFavorite) { this.heldFavorite = false; return; }
 		this.playItem(this.favorites[inSender.favIndex]);
+	},
+	// Note favorites whose Sonos art doesn't load, so they count as having no art.
+	checkArt: function(f) {
+		if (!f.art || f.artBroken !== undefined) { return; }
+		var img = new Image();
+		img.onload = function() { f.artBroken = false; };
+		img.onerror = function() { f.artBroken = true; };
+		img.src = f.art;
+	},
+	// Hold a favorite: one with a custom icon offers to remove it; one with no art of its own picks an image.
+	favoriteHold: function(inSender) {
+		var f = this.favorites[inSender.favIndex];
+		this.heldFavorite = true;
+		this.iconFavorite = f;
+		if (HomeView.icons()[f.uri]) {
+			this.$.iconRemover.openAtCenter();
+			this.$.iconRemoverText.setContent("Remove the icon you picked for " + f.title + "?");
+			this.$.iconRemover.applyBoundsInfo();
+		} else if (f.art && f.artBroken !== true) {
+			this.setStatus(f.title + " already has art from Sonos");
+		} else {
+			this.$.iconPicker.pickFile();
+		}
+	},
+	refreshTiles: function() {
+		this.renderFavorites();
+		this.renderRecents();
+		this.renderPresets();
+	},
+	iconPicked: function(inSender, files) {
+		var file = files && files[0], f = this.iconFavorite;
+		if (!file || !file.fullPath || !f) { return; }
+		// extractfs serves a 300x300 center crop of the image (mode 4), so the icon is square and small.
+		HomeView.setIcon(f.uri, "file:///var/luna/data/extractfs" + file.fullPath + ":0:0:300:300:4");
+		this.refreshTiles();
+	},
+	closeIconRemover: function() {
+		this.$.iconRemover.close();
+	},
+	removeIcon: function() {
+		this.$.iconRemover.close();
+		if (this.iconFavorite) { HomeView.setIcon(this.iconFavorite.uri, null); }
+		this.refreshTiles();
 	},
 	// Play in the picked rooms. If they aren't already one Sonos group, group them first
 	// (and drop rooms that aren't picked from that group), like a preset does.
@@ -325,3 +380,13 @@ enyo.kind({
 		this.renderPresets();
 	}
 });
+
+// Custom favorite icons, by favorite URI: {uri: image URL}.
+HomeView.icons = function() {
+	try { return JSON.parse(localStorage.getItem("snowboe.favIcons") || "{}"); } catch (e) { return {}; }
+};
+HomeView.setIcon = function(uri, url) {
+	var icons = HomeView.icons();
+	if (url) { icons[uri] = url; } else { delete icons[uri]; }
+	localStorage.setItem("snowboe.favIcons", JSON.stringify(icons));
+};

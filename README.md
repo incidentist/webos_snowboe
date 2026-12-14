@@ -13,6 +13,9 @@ It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webO
   Tapping a group selects all its rooms; unselecting one of those rooms turns the group off and leaves
   the rest selected. The preset editor uses the same picker.
   Albums and playlists replace that room's queue (like the Sonos app's "Play Now"); stations and tracks play directly.
+- **Favorite art**: a favorite without art gets a placeholder for its kind (playlist, album, track, radio, line-in,
+  TV). Hold a favorite with no art to pick an image from the TouchPad's files; snowboe shows a 300x300 center
+  crop of it (served by webOS extractfs). Hold one with a picked image to remove it. Saved in `snowboe.favIcons`.
 - **Recently played** (snowboe's own list, since Sonos keeps recents in its cloud): favorites and presets started
   from snowboe, plus any radio/line-in/stream snowboe sees playing in a room while it's open. Queue playback
   started elsewhere isn't recorded (a queue can't be replayed later).
