@@ -2,7 +2,7 @@
 	"id": "com.binkonomics.snowboe",
 	"package_format_version": 2,
 	"loc_name": "snowboe",
-	"version": "0.9.3",
+	"version": "0.9.4",
 	"vendor": "Binkonomics",
 	"app": "com.binkonomics.snowboe",
 	"services": ["com.binkonomics.snowboe.service"]
