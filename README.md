@@ -4,7 +4,7 @@ Sonos controller for the HP TouchPad (webOS CE 3.2.0), Enyo 1 web app `com.binko
 Formerly onsno (`io.github.incidentist.onsno`, renamed 2026-12-14).
 It talks to the speakers directly over the LAN with UPnP SOAP on port 1400 (webOS apps have no CORS).
 
-![Home tab](screenshot-home.png)
+![Home tab](screenshot-home.png) ![System tab](screenshot-system.png) ![Exhibition](screenshot-exhibition.png)
 
 - **Home** tab: snowboe presets and your Sonos favorites as tiles. Pick rooms under "Play in", tap a tile.
   If the picked rooms aren't one Sonos group yet, snowboe groups them first (like a preset).
